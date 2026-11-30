@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+// Only construct local clients; disabled actions return before any query.
+process.env.NEON_DEVELOPMENT_ENDPOINT_ID = 'ep-action-test'
+process.env.DATABASE_URL =
+  'postgresql://test:test@ep-action-test-pooler.example.neon.tech/test'
+process.env.DATABASE_URL_DIRECT =
+  'postgresql://test:test@ep-action-test.example.neon.tech/test'
+process.env.BETTER_AUTH_URL = 'http://localhost:3001'
+process.env.BETTER_AUTH_SECRET = 'development-test-secret-not-used-000000000000'
+
+test('direct Server Action calls are denied while Phase 2 gates are disabled', async () => {
+  const { submitAuthenticatedEnquiryAction } =
+    await import('../src/app/account/enquiries/new/actions')
+  const { respondToEnquiryAction } =
+    await import('../src/app/account/professional/enquiries/actions')
+  const submission = new FormData()
+  submission.set('slug', 'some-professional')
+  submission.set('message', 'A development enquiry that must not be saved.')
+  submission.set('consentAccepted', 'yes')
+  const submitted = await submitAuthenticatedEnquiryAction(
+    { message: '', submitted: false },
+    submission,
+  )
+  assert.equal(submitted.submitted, false)
+
+  const response = new FormData()
+  response.set('enquiryId', '11111111-1111-4111-8111-111111111111')
+  response.set('decision', 'accepted')
+  const result = await respondToEnquiryAction(
+    { message: '', completed: false },
+    response,
+  )
+  assert.equal(result.completed, false)
+})
+
+test('direct acceptance stays denied even if an obsolete environment switch is set', async () => {
+  const keys = [
+    'NODE_ENV',
+    'VERCEL_ENV',
+    'ACCOUNT_RATE_LIMIT_ENABLED',
+    'MARKETPLACE_CLIENT_SESSION_ENABLED',
+    'MARKETPLACE_PROFESSIONAL_SESSION_ENABLED',
+    'MARKETPLACE_PHASE2_ENQUIRIES_ENABLED',
+    'MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED',
+  ] as const
+  const previous = Object.fromEntries(
+    keys.map((key) => [key, process.env[key]]),
+  )
+  try {
+    Reflect.set(process.env, 'NODE_ENV', 'development')
+    delete process.env.VERCEL_ENV
+    process.env.ACCOUNT_RATE_LIMIT_ENABLED = 'true'
+    process.env.MARKETPLACE_CLIENT_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PROFESSIONAL_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PHASE2_ENQUIRIES_ENABLED = 'true'
+    process.env.MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED = 'true'
+    const { respondToEnquiryAction } =
+      await import('../src/app/account/professional/enquiries/actions')
+    const response = new FormData()
+    response.set('enquiryId', '11111111-1111-4111-8111-111111111111')
+    response.set('decision', 'accepted')
+    const result = await respondToEnquiryAction(
+      { message: '', completed: false },
+      response,
+    )
+    assert.deepEqual(result, {
+      message: 'Acceptance is not available yet.',
+      completed: false,
+    })
+  } finally {
+    for (const key of keys) {
+      const value = previous[key]
+      if (value === undefined) delete process.env[key]
+      else Reflect.set(process.env, key, value)
+    }
+  }
+})

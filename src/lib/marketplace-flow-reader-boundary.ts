@@ -14,7 +14,7 @@ import {
 import { MarketplaceAccountServiceError } from './marketplace-account-resolver'
 
 type Account = NonNullable<MarketplaceParticipant['account']>
-type EnquiryRow = LinkedEnquiry & { createdAt: Date }
+type EnquiryRow = LinkedEnquiry & { createdAt: Date; message?: string }
 type EngagementRow = LinkedEngagement & { createdAt: Date }
 type EventRow = {
   id: string

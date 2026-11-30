@@ -7,6 +7,7 @@ import {
   marketplaceEngagements,
   marketplaceEnquiries,
   marketplaceEnquiryEvents,
+  enquiries,
 } from '@/db/schema'
 import { requireAdmin } from './require-admin'
 import {
@@ -46,8 +47,9 @@ export const marketplaceFlowReaders = createMarketplaceFlowReaders({
       .limit(50),
   listProfessionalEnquiries: (accountId) =>
     db
-      .select(enquiryFields)
+      .select({ ...enquiryFields, message: enquiries.message })
       .from(marketplaceEnquiries)
+      .innerJoin(enquiries, eq(enquiries.id, marketplaceEnquiries.enquiryId))
       .where(eq(marketplaceEnquiries.assignedProfessionalAccountId, accountId))
       .orderBy(desc(marketplaceEnquiries.createdAt))
       .limit(50),
