@@ -52,11 +52,13 @@ export const auth = betterAuth({
     provider: 'pg',
     schemaName: 'auth',
     schema: { user, session, account, verification },
+    transaction: true,
   }),
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
     autoSignIn: false,
+    revokeSessionsOnPasswordReset: true,
     ...(emailConfig && {
       sendResetPassword: async ({ user, url, token }) =>
         deliverAuthEmail('password-reset', user.email, url, token),
