@@ -25,6 +25,7 @@ export type LockedProfessionalProfileState = MarketplaceAccountRecord & {
   profileId: string | null
   ownerAccountId: string | null
   publicationStatus: 'draft' | 'archived' | 'published'
+  disputeHeld: boolean
 }
 
 type LockedTransaction = {
@@ -66,7 +67,8 @@ export function createProfessionalProfileUpdateBoundary(
           state.authSubject !== approved.authSubject ||
           !approved.profileId ||
           state.profileId !== approved.profileId ||
-          state.hasAdministratorRecord
+          state.hasAdministratorRecord ||
+          state.disputeHeld
         )
           throw new MarketplaceAccountAccessError(403)
 

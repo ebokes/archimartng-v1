@@ -3,6 +3,7 @@ import test from 'node:test'
 import { MarketplaceAccountAccessError } from '../src/lib/marketplace-account-authorization'
 import { MarketplaceAccountServiceError } from '../src/lib/marketplace-account-resolver'
 import { ProfessionalProfileEditError } from '../src/lib/professional-profile-edit-policy'
+import { isProfessionalDisputeSchemaReady } from '../src/lib/professional-dispute-schema-gate'
 import {
   createProfessionalProfileUpdateBoundary,
   type LockedProfessionalProfileState,
@@ -29,7 +30,12 @@ const state = {
   approvalStatus: 'approved' as const,
   ownerAccountId: approved.id,
   publicationStatus: 'draft' as const,
+  disputeHeld: false,
 }
+
+test('the mounted owner-edit route remains inactive before migration 0006', () => {
+  assert.equal(isProfessionalDisputeSchemaReady(), false)
+})
 
 function fixture(
   options: {
@@ -208,6 +214,15 @@ test('lost or mismatched ownership denies edit even after initial resolver appro
     )
     assert.deepEqual(f.calls, [])
   }
+})
+
+test('a persisted ownership dispute blocks an already-open edit form', async () => {
+  const f = fixture({ locked: { ...state, disputeHeld: true } })
+  await assert.rejects(
+    f.run({ bio: 'A previously prepared biography change.' }),
+    MarketplaceAccountAccessError,
+  )
+  assert.deepEqual(f.calls, [])
 })
 
 test('failed update rolls back and hides storage details', async () => {

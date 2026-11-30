@@ -169,6 +169,17 @@ test('missing, mismatched, suspended, closed and inconsistent accounts are denie
   }
 })
 
+test('potential historical client activity leaves the client account and records untouched', async () => {
+  const h = harness({ priorActivity: true })
+  await denied(h.start)
+  assert.deepEqual(h.state, {
+    role: 'client',
+    status: 'active',
+    professional: false,
+    events: 0,
+  })
+})
+
 test('concurrent attempts serialize and cannot create duplicate professional rows', async () => {
   const h = harness()
   const results = await Promise.allSettled([h.start(), h.start()])

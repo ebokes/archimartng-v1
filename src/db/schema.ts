@@ -356,6 +356,12 @@ export const professionalAccounts = pgTable(
     profileClaimApprovedByAdminId: uuid(
       'profile_claim_approved_by_admin_id',
     ).references(() => admins.id, { onDelete: 'restrict' }),
+    ownershipDisputeOpenedAt: timestamp('ownership_dispute_opened_at', {
+      withTimezone: true,
+    }),
+    ownershipDisputeOpenedByAdminId: uuid(
+      'ownership_dispute_opened_by_admin_id',
+    ).references(() => admins.id, { onDelete: 'restrict' }),
     ...timestamps(),
   },
   (table) => [
@@ -382,6 +388,10 @@ export const professionalAccounts = pgTable(
     check(
       'professional_accounts_claim_attribution_required',
       sql`(${table.profileId} IS NULL AND ${table.profileClaimedAt} IS NULL AND ${table.profileClaimApprovedByAdminId} IS NULL) OR (${table.profileId} IS NOT NULL AND ${table.profileClaimedAt} IS NOT NULL AND ${table.profileClaimApprovedByAdminId} IS NOT NULL)`,
+    ),
+    check(
+      'professional_accounts_dispute_attribution_required',
+      sql`(${table.ownershipDisputeOpenedAt} IS NULL AND ${table.ownershipDisputeOpenedByAdminId} IS NULL) OR (${table.ownershipDisputeOpenedAt} IS NOT NULL AND ${table.ownershipDisputeOpenedByAdminId} IS NOT NULL AND ${table.profileId} IS NOT NULL)`,
     ),
   ],
 )
@@ -457,10 +467,86 @@ export const marketplaceAccountEvents = pgTable(
     ),
     check(
       'marketplace_account_events_action_valid',
-      sql`${table.action} IN ('account_suspended', 'account_restored')`,
+      sql`${table.action} IN ('account_suspended', 'account_restored', 'account_closed')`,
     ),
     check(
       'marketplace_account_events_reason_nonblank',
+      sql`length(btrim(${table.reason})) > 0`,
+    ),
+  ],
+)
+
+export const marketplaceAccountClosureRequests = pgTable(
+  'marketplace_account_closure_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => marketplaceAccounts.id, { onDelete: 'restrict' }),
+    status: text('status').default('pending').notNull(),
+    requestedAt: timestamp('requested_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedByAdminId: uuid('decided_by_admin_id').references(() => admins.id, {
+      onDelete: 'restrict',
+    }),
+    decisionReason: text('decision_reason'),
+  },
+  (table) => [
+    uniqueIndex('marketplace_closure_request_pending_unique')
+      .on(table.accountId)
+      .where(sql`${table.status} = 'pending'`),
+    index('marketplace_closure_request_account_created_idx').on(
+      table.accountId,
+      table.requestedAt,
+    ),
+    index('marketplace_closure_request_admin_idx').on(table.decidedByAdminId),
+    check(
+      'marketplace_closure_request_status_valid',
+      sql`${table.status} IN ('pending', 'approved', 'declined')`,
+    ),
+    check(
+      'marketplace_closure_request_decision_attribution',
+      sql`(${table.status} = 'pending' AND ${table.decidedAt} IS NULL AND ${table.decidedByAdminId} IS NULL AND ${table.decisionReason} IS NULL) OR (${table.status} <> 'pending' AND ${table.decidedAt} IS NOT NULL AND ${table.decidedByAdminId} IS NOT NULL AND ${table.decisionReason} IS NOT NULL AND length(btrim(${table.decisionReason})) > 0)`,
+    ),
+  ],
+)
+
+export const professionalProfileDisputeEvents = pgTable(
+  'professional_profile_dispute_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => professionalAccounts.accountId, {
+        onDelete: 'restrict',
+      }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => professionals.id, { onDelete: 'restrict' }),
+    actorAdminId: uuid('actor_admin_id')
+      .notNull()
+      .references(() => admins.id, { onDelete: 'restrict' }),
+    action: text('action').notNull(),
+    reason: text('reason').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('professional_dispute_event_account_created_idx').on(
+      table.accountId,
+      table.createdAt,
+    ),
+    index('professional_dispute_event_profile_idx').on(table.profileId),
+    index('professional_dispute_event_admin_idx').on(table.actorAdminId),
+    check(
+      'professional_dispute_event_action_valid',
+      sql`${table.action} IN ('hold_opened', 'hold_released')`,
+    ),
+    check(
+      'professional_dispute_event_reason_nonblank',
       sql`length(btrim(${table.reason})) > 0`,
     ),
   ],

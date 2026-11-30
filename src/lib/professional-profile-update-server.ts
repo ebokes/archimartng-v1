@@ -10,13 +10,18 @@ import {
   professionals,
 } from '@/db/schema'
 import { MarketplaceAccountAccessError } from './marketplace-account-authorization'
+import { isProfessionalDisputeSchemaReady } from './professional-dispute-schema-gate'
 import { createProfessionalProfileUpdateBoundary } from './professional-profile-update-boundary'
 import { requireApprovedProfessional } from './require-marketplace-account'
 
 // Deliberately unmounted: a later reviewed Server Action may call this function.
 export const updateOwnProfessionalProfile =
   createProfessionalProfileUpdateBoundary({
-    requireApproved: requireApprovedProfessional,
+    requireApproved: async () => {
+      if (!isProfessionalDisputeSchemaReady())
+        throw new MarketplaceAccountAccessError(403)
+      return requireApprovedProfessional()
+    },
     withLockedProfile: (accountId, operation) =>
       authDb.transaction(async (tx) => {
         // Match the administrator claim operation's lock order. Re-read state
@@ -54,6 +59,8 @@ export const updateOwnProfessionalProfile =
                 emailVerified: user.emailVerified,
                 profileId: professionalAccounts.profileId,
                 publicationStatus: professionals.publicationStatus,
+                ownershipDisputeOpenedAt:
+                  professionalAccounts.ownershipDisputeOpenedAt,
               })
               .from(professionalAccounts)
               .innerJoin(
@@ -77,6 +84,7 @@ export const updateOwnProfessionalProfile =
               ...row,
               hasAdministratorRecord: Boolean(admin),
               ownerAccountId: row.profileId === profileId ? accountId : null,
+              disputeHeld: row.ownershipDisputeOpenedAt !== null,
             }
           },
           async updateProfile(targetId, changes) {

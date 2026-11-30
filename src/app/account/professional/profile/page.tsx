@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ClientSignOutButton } from '@/app/account/sign-out-button'
 import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authorization'
+import { isProfessionalDisputeSchemaReady } from '@/lib/professional-dispute-schema-gate'
 import { getOwnProfessionalProfile } from '@/lib/own-professional-profile'
 import { ProfessionalProfileEditForm } from './profile-edit-form'
 
@@ -116,15 +117,21 @@ export default async function OwnProfessionalProfilePage() {
                 Profile publication and verification remain administrator
                 decisions.
               </p>
-              <ProfessionalProfileEditForm
-                initialValues={{
-                  bio: profile.bio,
-                  websiteUrl: profile.websiteUrl ?? '',
-                  city: profile.city ?? '',
-                  state: profile.state ?? '',
-                  country: profile.country ?? '',
-                }}
-              />
+              {isProfessionalDisputeSchemaReady() ? (
+                <ProfessionalProfileEditForm
+                  initialValues={{
+                    bio: profile.bio,
+                    websiteUrl: profile.websiteUrl ?? '',
+                    city: profile.city ?? '',
+                    state: profile.state ?? '',
+                    country: profile.country ?? '',
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Profile editing is temporarily unavailable.
+                </p>
+              )}
             </div>
           )}
         </section>

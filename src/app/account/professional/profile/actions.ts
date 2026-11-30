@@ -2,12 +2,15 @@
 
 import { revalidatePath } from 'next/cache'
 import { createProfessionalProfileEditAction } from '@/lib/professional-profile-edit-action'
+import { isProfessionalDisputeSchemaReady } from '@/lib/professional-dispute-schema-gate'
 import { isDisposableProfessionalStatusPageEnabled } from '@/lib/professional-onboarding-gate'
 import { updateOwnProfessionalProfile } from '@/lib/professional-profile-update-server'
 import type { ProfessionalProfileEditActionState } from '@/lib/professional-profile-edit-action'
 
 const submit = createProfessionalProfileEditAction({
-  enabled: () => isDisposableProfessionalStatusPageEnabled(),
+  enabled: () =>
+    isDisposableProfessionalStatusPageEnabled() &&
+    isProfessionalDisputeSchemaReady(),
   update: updateOwnProfessionalProfile,
 })
 
