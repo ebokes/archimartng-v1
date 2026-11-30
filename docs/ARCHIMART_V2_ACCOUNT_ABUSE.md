@@ -1,6 +1,6 @@
 # V2 Phase 1 account request protection proposal
 
-**Status:** Migration `drizzle/0004_legal_mole_man.sql` is applied to the verified Neon development branch. PostgreSQL and isolated localhost endpoint checks passed on 21–22 November 2026. `ACCOUNT_RATE_LIMIT_ENABLED` remains false in `.env.local`; starting thresholds and rollout still need review. Public client registration and marketplace sessions remain disabled. V1 professional application and enquiry throttling remains **Deferred — Unresolved** under F1; this work does not replace it.
+**Status:** Migration `drizzle/0004_legal_mole_man.sql` is applied to the verified Neon development branch. PostgreSQL and isolated localhost endpoint checks passed on 21–22 November 2026. Counter retention was approved on 30 November 2026 as **Approved — Not Yet Operationalized**; cleanup is not active. `ACCOUNT_RATE_LIMIT_ENABLED` remains false in `.env.local`; starting thresholds and rollout still need review. Public client registration and marketplace sessions remain disabled. V1 professional application and enquiry throttling remains **Deferred — Unresolved** under F1; this work does not replace it.
 
 ## Existing boundary
 
@@ -20,18 +20,18 @@ Do not use per-process memory or an arbitrary client-supplied IP header. Test sh
 
 ## Starting limits for review
 
-| Operation | Proposed independent starting ceiling | Counter scope |
-| --- | --- | --- |
-| Client registration action | 5 attempts per IP per hour, plus 3 per normalized email per hour | Count before identity creation, including failed or duplicate attempts. |
-| Verification resend | 3 per normalized email per hour, plus 10 per IP per hour | Count before the Better Auth send API. |
-| Password-reset initiation | 3 per normalized email per hour, plus 10 per IP per hour | Count before the Better Auth request API. |
-| Better Auth email sign-in | 5 attempts per IP per 15 minutes; account-key ceiling still pending privacy review | Preserve administrator access; test shared-office false positives before enforcement. |
-| Password reset completion | 10 requests per IP per 15 minutes | Better Auth still validates and consumes its own token. |
-| Verification callback | 20 requests per IP per 15 minutes | Better Auth still validates its own token. |
+| Operation                  | Proposed independent starting ceiling                                              | Counter scope                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Client registration action | 5 attempts per IP per hour, plus 3 per normalized email per hour                   | Count before identity creation, including failed or duplicate attempts.               |
+| Verification resend        | 3 per normalized email per hour, plus 10 per IP per hour                           | Count before the Better Auth send API.                                                |
+| Password-reset initiation  | 3 per normalized email per hour, plus 10 per IP per hour                           | Count before the Better Auth request API.                                             |
+| Better Auth email sign-in  | 5 attempts per IP per 15 minutes; account-key ceiling still pending privacy review | Preserve administrator access; test shared-office false positives before enforcement. |
+| Password reset completion  | 10 requests per IP per 15 minutes                                                  | Better Auth still validates and consumes its own token.                               |
+| Verification callback      | 20 requests per IP per 15 minutes                                                  | Better Auth still validates its own token.                                            |
 
 These numbers are configured **only behind the disabled flag** and remain proposals for activation. Shared networks and mobile IP changes can cause false positives or bypasses. Return a generic accepted response for existing and unknown addresses; a rate-limit response must not reveal account existence. The registration action currently returns a generic accepted result for duplicate identities. Better Auth's reset API also uses a generic unknown-address response; review its operational logs before exposure.
 
-**Expiration and cleanup:** Expiry is enforced on every atomic consume, so an expired row starts a new window. Expired rows remain stored until cleaned. Before rollout, approve a restricted scheduled or operator-run daily cleanup of rows more than 24 hours past `expires_at`, with a bounded batch size and observed row counts. No cleanup job or deletion SQL was run or enabled in this task. The proposed retention period for counters and other V2 account/security records remains pending stakeholder approval in the Phase 1 plan.
+**Expiration and cleanup:** Expiry is enforced on every atomic consume, so an expired row starts a new window. Expired rows remain stored until cleaned. The approved operational policy calls for daily cleanup of rows whose `expires_at` is more than 24 hours in the past; actual deletion may occur later according to the daily schedule. Before activation, implement and verify a restricted scheduled or operator-run process with bounded batches, recorded counts, error handling and an assigned owner. No cleanup job or deletion SQL has been run or enabled. The earlier “within 24 hours after the window” wording was superseded by this precise physical-row rule. Other V2 retention periods are approved but likewise not operationalized; see [DATA_RETENTION.md](DATA_RETENTION.md).
 
 **Development verification, 21 November 2026:** The guarded preflight matched both configured URLs to the endpoint ID previously confirmed by the operator as Neon's development branch; it matched journal hashes `0000`–`0003`, found no `0004`, checked prior V1/auth/V2 objects and the disabled gates, and reviewed the two additive SQL statements. After `npm run db:migrate`, a read-only postflight matched journal hashes `0000`–`0004`, the four non-null counter columns, primary key, positive-attempt check, expiry index, and all prior table groups. A first live probe exposed a raw-query timestamp type mismatch; `consumeAccountCounter` now converts and validates `expires_at` as a `Date`. The corrected store allowed exactly five of 20 concurrent attempts with a five-attempt limit, blocked 15, saturated at six, reset to one after simulated expiration, and returned a generic failure when a deliberate PostgreSQL error occurred. Stored keys matched 64-character hex hashes; the table has no raw IP or email columns. **Five disposable hashed counter rows remain** from diagnostics and the successful test. They were not deleted; expiration does not remove them. No account, email, production resource, or unrelated record was touched. The endpoint ID's branch name rests on the earlier operator Neon Console confirmation; the connection string alone cannot prove that name.
 

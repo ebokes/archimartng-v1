@@ -4,7 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Privacy notice | Archimart',
   description:
-    'How Archimart handles professional applications and client enquiries.',
+    'How Archimart handles applications, enquiries, and account information.',
 }
 
 export default function PrivacyPage() {
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-semibold text-foreground">
             Privacy notice
           </h1>
-          <p className="mt-3">Updated 21 November 2026</p>
+          <p className="mt-3">Updated 30 November 2026</p>
           <p className="mt-4">
             Archimart is an admin-managed architecture marketplace. This notice
             explains how the site handles information sent through its
@@ -67,11 +67,11 @@ export default function PrivacyPage() {
             not marketing.
           </p>
           <p className="mt-3">
-            Account and security-event retention periods are still being
-            reviewed and will be published before public registration opens. You
-            can request access, correction, or closure through the contact
-            below. Closure may not immediately erase records that must be kept
-            for a dispute, complaint, or other lawful obligation.
+            Archimart has approved account and security-record retention rules
+            for this later release. The related review and cleanup processes are
+            not yet operating. You can request access, correction, or closure
+            through the contact below. Closure may not immediately erase records
+            needed for a dispute, complaint, or other lawful obligation.
           </p>
         </section>
 
@@ -134,12 +134,33 @@ export default function PrivacyPage() {
             the reason and next review date are recorded.
           </p>
           <p className="mt-3">
-            Reviews and deletions are handled manually; the site does not delete
-            records automatically. Deletion from the active database may not
-            immediately remove information from historical backups, snapshots,
-            or exports. Those copies have separate retention settings and
-            handling. Restored data must be checked against the deletion record
-            before it is used.
+            For accounts when registration opens, unverified and unused
+            identities become eligible for deletion 30 days after creation,
+            after checks for incomplete registration, outstanding requests, and
+            justified holds. We keep active and suspended marketplace accounts
+            while they remain open. We review closed accounts for deletion 12
+            months after approved closure. Rejecting a professional application
+            does not itself close an account.
+          </p>
+          <p className="mt-3">
+            We keep professional review, profile-claim, and account-status
+            events until 12 months after account closure or final resolution of
+            a dispute, whichever is later. Verification and password-recovery
+            links have their own validity periods; unused expired verification
+            records are scheduled for removal within seven days after expiry,
+            subject to justified holds. Registration recovery markers are valid
+            for seven days and cannot authorize recovery after expiry. Expired
+            rate-limit counters are scheduled for daily cleanup once their
+            expiry is more than 24 hours past. These V2 cleanup processes have
+            not yet been activated.
+          </p>
+          <p className="mt-3">
+            V1 reviews and deletions are handled manually. Approved V2 deletion
+            and cleanup procedures still need implementation. Deletion from the
+            active database may not immediately remove information from
+            historical backups, snapshots, or exports. Those copies have
+            separate retention settings and handling. Restored data must be
+            checked against the deletion record before it is used.
           </p>
         </section>
 
