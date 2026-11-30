@@ -15,13 +15,13 @@ import {
   ProfessionalProfileDisputeError,
 } from './professional-profile-dispute-boundary'
 import { requireAdmin } from './require-admin'
+import { isLocalDisputeManagementEnabled } from './marketplace-account-management-gates'
 
-// No route invokes this before migration 0006 is reviewed and applied.
 export const changeAdminProfessionalProfileDispute =
   createProfessionalProfileDisputeBoundary({
     async requireAdministrator() {
       const admin = await requireAdmin()
-      if (process.env.NODE_ENV !== 'development' || process.env.VERCEL_ENV)
+      if (!isLocalDisputeManagementEnabled())
         throw new ProfessionalProfileDisputeError()
       return { id: admin.id }
     },

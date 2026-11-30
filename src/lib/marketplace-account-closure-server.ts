@@ -18,13 +18,13 @@ import {
   MarketplaceAccountClosureError,
 } from './marketplace-account-closure-boundary'
 import { requireAdmin } from './require-admin'
+import { isLocalClosureManagementEnabled } from './marketplace-account-management-gates'
 
 function localOnly() {
-  if (process.env.NODE_ENV !== 'development' || process.env.VERCEL_ENV)
+  if (!isLocalClosureManagementEnabled())
     throw new MarketplaceAccountClosureError()
 }
 
-// Deliberately unmounted until migration 0006 is approved and verified.
 export const requestOwnMarketplaceAccountClosure =
   createMarketplaceClosureRequestBoundary({
     async getIdentity() {
@@ -99,7 +99,6 @@ export const requestOwnMarketplaceAccountClosure =
       }),
   })
 
-// Deliberately unmounted; no admin route or action calls this before migration.
 export const approveAdminMarketplaceAccountClosure =
   createMarketplaceClosureApprovalBoundary({
     async requireAdministrator() {

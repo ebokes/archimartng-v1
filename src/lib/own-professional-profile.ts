@@ -24,6 +24,7 @@ export const getOwnProfessionalProfile = createOwnProfessionalProfileReader({
         websiteUrl: professionals.websiteUrl,
         publicationStatus: professionals.publicationStatus,
         verificationStatus: professionals.verificationStatus,
+        disputeOpenedAt: professionalAccounts.ownershipDisputeOpenedAt,
       })
       .from(professionalAccounts)
       .innerJoin(
@@ -37,6 +38,8 @@ export const getOwnProfessionalProfile = createOwnProfessionalProfileReader({
         ),
       )
       .limit(1)
-    return row ?? null
+    if (!row) return null
+    const { disputeOpenedAt, ...profile } = row
+    return { ...profile, disputeHeld: disputeOpenedAt !== null }
   },
 })

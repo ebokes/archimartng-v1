@@ -117,7 +117,12 @@ export default async function OwnProfessionalProfilePage() {
                 Profile publication and verification remain administrator
                 decisions.
               </p>
-              {isProfessionalDisputeSchemaReady() ? (
+              {profile.disputeHeld ? (
+                <p className="text-sm text-muted-foreground">
+                  Profile editing is unavailable while an ownership review is
+                  open.
+                </p>
+              ) : isProfessionalDisputeSchemaReady() ? (
                 <ProfessionalProfileEditForm
                   initialValues={{
                     bio: profile.bio,

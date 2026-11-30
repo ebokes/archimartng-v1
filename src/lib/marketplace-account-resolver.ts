@@ -3,6 +3,7 @@ import 'server-only'
 import {
   authorizeApprovedProfessional,
   authorizeClientAccount,
+  authorizeMarketplaceStatus,
   authorizeProfessionalOnboarding,
   authorizeProfessionalStatus,
   MarketplaceAccountAccessError,
@@ -62,6 +63,9 @@ export function createMarketplaceAccountResolver(dependencies: Dependencies) {
   }
 
   return {
+    async requireMarketplaceStatus() {
+      return authorizeMarketplaceStatus(await getIdentity(), findAccount)
+    },
     async requireClient() {
       return authorizeClientAccount(await getIdentity(), findAccount)
     },

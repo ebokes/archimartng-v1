@@ -40,6 +40,7 @@ const profile: OwnProfessionalProfile = {
   websiteUrl: null,
   publicationStatus: 'draft',
   verificationStatus: 'unverified',
+  disputeHeld: false,
 }
 
 function approvedResolver(
@@ -213,4 +214,16 @@ test('profile query failure exposes only a generic service error', async () => {
       error instanceof MarketplaceAccountServiceError &&
       error.message === 'Marketplace account temporarily unavailable',
   )
+})
+
+test('an ownership hold does not hide the private owned profile', async () => {
+  const reader = createOwnProfessionalProfileReader({
+    requireApproved: approvedResolver(),
+    async findOwned() {
+      return { ownerAccountId: account.id, ...profile, disputeHeld: true }
+    },
+  })
+  const owned = await reader(local)
+  assert.equal(owned?.disputeHeld, true)
+  assert.equal(owned?.publicationStatus, 'draft')
 })

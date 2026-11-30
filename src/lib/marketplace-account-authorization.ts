@@ -26,6 +26,7 @@ export class MarketplaceAccountAccessError extends Error {
 }
 
 type Access =
+  | 'marketplace_status'
   | 'client'
   | 'professional_status'
   | 'professional_onboarding'
@@ -49,6 +50,12 @@ async function authorizeMarketplaceAccount<T extends MarketplaceAccountRecord>(
     throw new MarketplaceAccountAccessError(403)
 
   const permitted =
+    (access === 'marketplace_status' &&
+      ((account.role === 'client' && account.approvalStatus === null) ||
+        (account.role === 'professional' &&
+          ['pending', 'approved', 'rejected'].includes(
+            account.approvalStatus ?? '',
+          )))) ||
     (access === 'client' &&
       account.role === 'client' &&
       account.approvalStatus === null) ||
@@ -74,6 +81,17 @@ export function authorizeClientAccount<T extends MarketplaceAccountRecord>(
   findAccount: (subject: string) => Promise<T | undefined>,
 ): Promise<T> {
   return authorizeMarketplaceAccount(identity, 'client', findAccount)
+}
+
+export function authorizeMarketplaceStatus<T extends MarketplaceAccountRecord>(
+  identity: MarketplaceIdentity | null | undefined,
+  findAccount: (subject: string) => Promise<T | undefined>,
+): Promise<T> {
+  return authorizeMarketplaceAccount(
+    identity,
+    'marketplace_status',
+    findAccount,
+  )
 }
 
 export function authorizeProfessionalOnboarding<

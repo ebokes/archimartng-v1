@@ -20,6 +20,7 @@ export type OwnProfessionalProfile = {
   websiteUrl: string | null
   publicationStatus: 'draft' | 'published' | 'archived'
   verificationStatus: 'unverified' | 'verified' | 'rejected'
+  disputeHeld: boolean
 }
 
 type OwnedRow = OwnProfessionalProfile & { ownerAccountId: string }

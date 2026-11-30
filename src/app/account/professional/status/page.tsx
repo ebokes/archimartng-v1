@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ClientSignOutButton } from '@/app/account/sign-out-button'
 import { professionalStatusPageAccess } from '@/lib/professional-onboarding-page-access'
 import { getOwnProfessionalOnboardingStatus } from '@/lib/professional-onboarding-server'
+import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -63,6 +64,14 @@ export default async function ProfessionalStatusPage() {
               className="mt-6 inline-block rounded-lg border border-border px-5 py-3 text-sm font-semibold"
             >
               View your profile
+            </Link>
+          )}
+          {isLocalClosureManagementEnabled() && (
+            <Link
+              href="/account/close"
+              className="mt-6 ml-3 inline-block rounded-lg border border-border px-5 py-3 text-sm font-semibold"
+            >
+              Request account closure
             </Link>
           )}
         </section>

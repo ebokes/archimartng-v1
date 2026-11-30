@@ -16,6 +16,9 @@ import {
 } from '../actions'
 import { ProfessionalProfileClaimForm } from '../claim-form'
 import { ProfessionalAccountReviewForm } from '../review-form'
+import { getAdminDisputeDetails } from '@/lib/account-management-views'
+import { isLocalDisputeManagementEnabled } from '@/lib/marketplace-account-management-gates'
+import { DisputeForm } from '../dispute-form'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -44,6 +47,9 @@ export default async function ProfessionalAccountPage({
     throw error
   }
   if (!account) notFound()
+  const dispute = isLocalDisputeManagementEnabled()
+    ? await getAdminDisputeDetails(account.accountId)
+    : null
 
   const canReview =
     account.role === 'professional' &&
@@ -159,6 +165,46 @@ export default async function ProfessionalAccountPage({
             </ol>
           )}
         </section>
+        {dispute && (
+          <section className="mt-8 rounded-xl border border-border bg-card p-6">
+            <h2 className="text-xl font-semibold">
+              Restricted ownership dispute
+            </h2>
+            <p className="mt-2 text-sm">
+              {dispute.profileName} ·{' '}
+              {dispute.heldAt ? 'Hold active' : 'No active hold'}
+            </p>
+            {dispute.events.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                No dispute decisions recorded.
+              </p>
+            ) : (
+              <ol className="mt-4 space-y-3">
+                {dispute.events.map((event) => (
+                  <li
+                    key={event.id}
+                    className="border-t border-border pt-3 text-sm"
+                  >
+                    <p className="font-semibold">
+                      {event.action === 'hold_opened'
+                        ? 'Hold placed'
+                        : 'Hold released'}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      {dateFormatter.format(event.createdAt)} ·{' '}
+                      {event.actorName}
+                    </p>
+                    <p className="mt-2 whitespace-pre-wrap">{event.reason}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <DisputeForm
+              accountId={account.accountId}
+              held={Boolean(dispute.heldAt)}
+            />
+          </section>
+        )}
         {canReview && (
           <ProfessionalAccountReviewForm
             action={saveProfessionalAccountReview.bind(null, id)}
