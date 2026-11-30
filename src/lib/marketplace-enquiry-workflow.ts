@@ -54,6 +54,11 @@ type SubmissionContext = {
 }
 type ResponseContext = {
   professional: MarketplaceParticipant
+  target: {
+    profileId: string | null
+    ownedProfileId: string | null
+    ownershipDisputeOpen: boolean
+  }
   enquiry: {
     id: string
     clientAccountId: string
@@ -73,7 +78,7 @@ type ResponseContext = {
 
 export function createMarketplaceEnquiryWorkflow(deps: {
   enabled: () => boolean
-  acceptanceEnabled: () => boolean
+  acceptanceEnabled: (subject: string) => boolean
   requireClient: () => Promise<Account>
   requireProfessional: () => Promise<Account>
   consumeLimit: (accountId: string) => Promise<boolean>
@@ -138,10 +143,7 @@ export function createMarketplaceEnquiryWorkflow(deps: {
       decision: 'accepted' | 'declined',
       reason = '',
     ) {
-      if (
-        !deps.enabled() ||
-        (decision === 'accepted' && !deps.acceptanceEnabled())
-      )
+      if (!deps.enabled())
         throw new MarketplaceEnquiryWorkflowError('unavailable')
       if (
         !/^[0-9a-f-]{36}$/i.test(enquiryId) ||
@@ -149,6 +151,11 @@ export function createMarketplaceEnquiryWorkflow(deps: {
       )
         throw new MarketplaceEnquiryWorkflowError('invalid')
       const account = await deps.requireProfessional()
+      if (
+        decision === 'accepted' &&
+        !deps.acceptanceEnabled(account.authSubject)
+      )
+        throw new MarketplaceEnquiryWorkflowError('unavailable')
       try {
         return await deps.withLockedResponse(
           account,
@@ -160,6 +167,13 @@ export function createMarketplaceEnquiryWorkflow(deps: {
             )
               throw new MarketplaceEnquiryWorkflowError('unavailable')
             authorizeProfessionalEnquiryResponse(ctx.professional, ctx.enquiry)
+            if (
+              !ctx.enquiry ||
+              !ctx.target.profileId ||
+              ctx.target.profileId !== ctx.target.ownedProfileId ||
+              ctx.target.ownershipDisputeOpen
+            )
+              throw new MarketplaceEnquiryWorkflowError('unavailable')
             transitionMarketplaceEnquiry({
               current: 'pending_professional_response',
               next: decision,

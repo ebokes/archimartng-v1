@@ -254,6 +254,7 @@ const workflow = createMarketplaceEnquiryWorkflow({
           role: marketplaceAccounts.role,
           status: marketplaceAccounts.status,
           approvalStatus: professionalAccounts.approvalStatus,
+          profileId: professionalAccounts.profileId,
           ownershipDisputeOpenedAt:
             professionalAccounts.ownershipDisputeOpenedAt,
           emailVerified: user.emailVerified,
@@ -291,11 +292,28 @@ const workflow = createMarketplaceEnquiryWorkflow({
         .from(marketplaceEnquiries)
         .where(eq(marketplaceEnquiries.enquiryId, enquiryId))
         .limit(1)
+      const targetLock = await tx.execute(
+        sql`SELECT professional_id FROM enquiries WHERE id = ${enquiryId} FOR UPDATE`,
+      )
+      const targetProfileId =
+        targetLock.length === 1 && targetLock[0].professional_id
+          ? String(targetLock[0].professional_id)
+          : null
+      const profileLock = targetProfileId
+        ? await tx.execute(
+            sql`SELECT id FROM professionals WHERE id = ${targetProfileId} FOR UPDATE`,
+          )
+        : []
       return run({
         professional: participant({
           ...professional,
           hasAdmin: Boolean(admin),
         }),
+        target: {
+          profileId: profileLock.length === 1 ? targetProfileId : null,
+          ownedProfileId: professional.profileId,
+          ownershipDisputeOpen: professional.ownershipDisputeOpenedAt !== null,
+        },
         enquiry: enquiry ?? null,
         async save(decision, reason) {
           const [existingEngagement] = await tx

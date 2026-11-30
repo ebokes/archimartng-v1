@@ -3,7 +3,7 @@
 import { respondToAssignedEnquiry } from '@/lib/marketplace-enquiry-workflow-server'
 import { hasUnexpectedEnquiryActionFields } from '@/lib/marketplace-enquiry-action-fields'
 import {
-  isLocalEnquiryAcceptanceEnabled,
+  isLocalEnquiryAcceptanceConfigured,
   isLocalEnquiryWorkflowEnabled,
 } from '@/lib/phase2-enquiry-gate'
 
@@ -21,7 +21,7 @@ export async function respondToEnquiryAction(
   const decision = formData.get('decision')
   if (decision !== 'accepted' && decision !== 'declined')
     return { message: 'Invalid response.', completed: false }
-  if (decision === 'accepted' && !isLocalEnquiryAcceptanceEnabled())
+  if (decision === 'accepted' && !isLocalEnquiryAcceptanceConfigured())
     return { message: 'Acceptance is not available yet.', completed: false }
   try {
     await respondToAssignedEnquiry(

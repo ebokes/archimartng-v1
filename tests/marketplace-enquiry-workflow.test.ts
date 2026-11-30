@@ -64,6 +64,11 @@ function deps(overrides: Partial<Dependencies> = {}): Dependencies {
     withLockedResponse: async (_account, _id, run) =>
       run({
         professional: participant(professional),
+        target: {
+          profileId: 'listing-1',
+          ownedProfileId: 'listing-1',
+          ownershipDisputeOpen: false,
+        },
         enquiry: {
           id: '11111111-1111-4111-8111-111111111111',
           clientAccountId: client.id,
@@ -266,6 +271,11 @@ test('assigned approved professional can decline; duplicate and cross-account re
         assert.equal(requested, id)
         return run({
           professional: participant(professional),
+          target: {
+            profileId: 'listing-1',
+            ownedProfileId: 'listing-1',
+            ownershipDisputeOpen: false,
+          },
           enquiry: {
             id,
             clientAccountId: client.id,
@@ -300,6 +310,11 @@ test('assigned approved professional can decline; duplicate and cross-account re
         withLockedResponse: async (_account, _id, run) =>
           run({
             professional: participant(professional),
+            target: {
+              profileId: 'listing-1',
+              ownedProfileId: 'listing-1',
+              ownershipDisputeOpen: false,
+            },
             enquiry: row,
             save: async () => {
               throw Error('must not write')
@@ -332,10 +347,18 @@ test('acceptance requires separate gate and delegates exactly one decision', asy
   assert.equal(calls, 0)
   const enabled = createMarketplaceEnquiryWorkflow(
     deps({
-      acceptanceEnabled: () => true,
+      acceptanceEnabled: (subject) => {
+        assert.equal(subject, professional.authSubject)
+        return true
+      },
       withLockedResponse: async (_account, _id, run) =>
         run({
           professional: participant(professional),
+          target: {
+            profileId: 'listing-1',
+            ownedProfileId: 'listing-1',
+            ownershipDisputeOpen: false,
+          },
           enquiry: {
             id,
             clientAccountId: client.id,
@@ -353,6 +376,158 @@ test('acceptance requires separate gate and delegates exactly one decision', asy
   assert.equal(calls, 1)
 })
 
+test('acceptance denies stale ownership, disputes, invalid states and ineligible identities', async () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  const validTarget = {
+    profileId: 'listing-1',
+    ownedProfileId: 'listing-1',
+    ownershipDisputeOpen: false,
+  }
+  const validEnquiry = {
+    id,
+    clientAccountId: client.id,
+    assignedProfessionalAccountId: professional.id,
+    status: 'pending_professional_response' as const,
+  }
+  for (const change of [
+    { target: { ...validTarget, ownedProfileId: 'another-listing' } },
+    { target: { ...validTarget, profileId: null } },
+    { target: { ...validTarget, ownershipDisputeOpen: true } },
+    {
+      enquiry: {
+        ...validEnquiry,
+        assignedProfessionalAccountId: 'another-professional',
+      },
+    },
+    { enquiry: { ...validEnquiry, status: 'declined' as const } },
+    { enquiry: { ...validEnquiry, status: 'accepted' as const } },
+    {
+      professional: participant({
+        ...professional,
+        status: 'suspended' as const,
+      }),
+    },
+    {
+      professional: participant({ ...professional, status: 'closed' as const }),
+    },
+    {
+      professional: participant({
+        ...professional,
+        approvalStatus: 'pending' as const,
+      }),
+    },
+    {
+      professional: participant({
+        ...professional,
+        approvalStatus: 'rejected' as const,
+      }),
+    },
+    {
+      professional: {
+        ...participant(professional),
+        identity: { id: professional.authSubject, emailVerified: false },
+      },
+    },
+    {
+      professional: {
+        ...participant(professional),
+        hasAdministratorRecord: true,
+      },
+    },
+  ]) {
+    let saved = false
+    const workflow = createMarketplaceEnquiryWorkflow(
+      deps({
+        acceptanceEnabled: () => true,
+        withLockedResponse: async (_account, _id, run) =>
+          run({
+            professional: change.professional ?? participant(professional),
+            target: change.target ?? validTarget,
+            enquiry: change.enquiry ?? validEnquiry,
+            save: async () => {
+              saved = true
+            },
+          }),
+      }),
+    )
+    await assert.rejects(
+      workflow.respond(id, 'accepted'),
+      MarketplaceEnquiryWorkflowError,
+    )
+    assert.equal(saved, false)
+  }
+})
+
+test('acceptance rejects a different authenticated subject before storage', async () => {
+  let touched = false
+  const workflow = createMarketplaceEnquiryWorkflow(
+    deps({
+      acceptanceEnabled: (subject) => subject === 'allowlisted-other-subject',
+      withLockedResponse: async () => {
+        touched = true
+        throw Error('must not reach storage')
+      },
+    }),
+  )
+  await assert.rejects(
+    workflow.respond('11111111-1111-4111-8111-111111111111', 'accepted'),
+    MarketplaceEnquiryWorkflowError,
+  )
+  assert.equal(touched, false)
+})
+
+test('serialized competing acceptance attempts permit one response only', async () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  let currentStatus: 'pending_professional_response' | 'accepted' =
+    'pending_professional_response'
+  let saves = 0
+  let lock: Promise<void> = Promise.resolve()
+  const workflow = createMarketplaceEnquiryWorkflow(
+    deps({
+      acceptanceEnabled: () => true,
+      withLockedResponse: async (_account, _id, run) => {
+        const previous = lock
+        let release!: () => void
+        lock = new Promise<void>((resolve) => {
+          release = resolve
+        })
+        await previous
+        try {
+          return await run({
+            professional: participant(professional),
+            target: {
+              profileId: 'listing-1',
+              ownedProfileId: 'listing-1',
+              ownershipDisputeOpen: false,
+            },
+            enquiry: {
+              id,
+              clientAccountId: client.id,
+              assignedProfessionalAccountId: professional.id,
+              status: currentStatus,
+            },
+            save: async () => {
+              saves++
+              currentStatus = 'accepted'
+            },
+          })
+        } finally {
+          release()
+        }
+      },
+    }),
+  )
+  const results = await Promise.allSettled([
+    workflow.respond(id, 'accepted'),
+    workflow.respond(id, 'accepted'),
+  ])
+  assert.deepEqual(
+    results.map((result) => result.status),
+    ['fulfilled', 'rejected'],
+  )
+  assert.equal(saves, 1)
+})
+
 test('feature gate defaults off and cannot operate in Vercel or production', () => {
   assert.equal(isLocalEnquiryWorkflowEnabled({}), false)
   const local = {
@@ -363,19 +538,44 @@ test('feature gate defaults off and cannot operate in Vercel or production', () 
     MARKETPLACE_PHASE2_ENQUIRIES_ENABLED: 'true',
   }
   assert.equal(isLocalEnquiryWorkflowEnabled(local), true)
-  assert.equal(isLocalEnquiryAcceptanceEnabled(), false)
-  const previousAcceptanceGate =
-    process.env.MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED
-  try {
-    process.env.MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED = 'true'
-    assert.equal(isLocalEnquiryAcceptanceEnabled(), false)
-  } finally {
-    if (previousAcceptanceGate === undefined) {
-      delete process.env.MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED
-    } else {
-      process.env.MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED = previousAcceptanceGate
-    }
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(professional.authSubject, local),
+    false,
+  )
+  const acceptanceLocal = {
+    ...local,
+    MARKETPLACE_PHASE2_ACCEPTANCE_ENABLED: 'true',
+    MARKETPLACE_PROFESSIONAL_TEST_SUBJECT: professional.authSubject,
   }
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(professional.authSubject, acceptanceLocal),
+    true,
+  )
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled('another-subject', acceptanceLocal),
+    false,
+  )
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(professional.authSubject, {
+      ...acceptanceLocal,
+      VERCEL_ENV: 'preview',
+    }),
+    false,
+  )
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(professional.authSubject, {
+      ...acceptanceLocal,
+      VERCEL_ENV: 'production',
+    }),
+    false,
+  )
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(professional.authSubject, {
+      ...acceptanceLocal,
+      ACCOUNT_RATE_LIMIT_ENABLED: 'false',
+    }),
+    false,
+  )
   assert.equal(
     isLocalEnquiryWorkflowEnabled({
       NODE_ENV: 'development',
@@ -393,5 +593,8 @@ test('feature gate defaults off and cannot operate in Vercel or production', () 
     }),
     false,
   )
-  assert.equal(isLocalEnquiryAcceptanceEnabled(), false)
+  assert.equal(
+    isLocalEnquiryAcceptanceEnabled(undefined, acceptanceLocal),
+    false,
+  )
 })

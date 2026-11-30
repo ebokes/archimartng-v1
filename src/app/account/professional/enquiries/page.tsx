@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authorization'
 import { MarketplaceFlowAccessError } from '@/lib/marketplace-enquiry-engagement-authorization'
 import { marketplaceFlowReaders } from '@/lib/marketplace-flow-readers'
+import { requireApprovedProfessional } from '@/lib/require-marketplace-account'
 import {
   isLocalEnquiryAcceptanceEnabled,
   isLocalEnquiryWorkflowEnabled,
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
 export default async function AssignedEnquiriesPage() {
   if (!isLocalEnquiryWorkflowEnabled()) notFound()
   let rows
+  let acceptanceEnabled = false
   try {
+    const account = await requireApprovedProfessional()
+    acceptanceEnabled = isLocalEnquiryAcceptanceEnabled(account.authSubject)
     rows = await marketplaceFlowReaders.listAssignedProfessionalEnquiries()
   } catch (error) {
     if (
@@ -55,7 +59,7 @@ export default async function AssignedEnquiriesPage() {
               {row.status === 'pending_professional_response' && (
                 <EnquiryResponseForm
                   enquiryId={row.id}
-                  acceptanceEnabled={isLocalEnquiryAcceptanceEnabled()}
+                  acceptanceEnabled={acceptanceEnabled}
                 />
               )}
             </section>

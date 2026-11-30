@@ -97,3 +97,73 @@ test('missing engagement or conversation storage failure stops subsequent writes
   )
   assert.equal(event, false)
 })
+
+test('a failed conversation insert rolls back staged acceptance and history', async () => {
+  const committed: string[] = []
+  const transaction = async (failConversation: boolean) => {
+    const staged: string[] = ['enquiry:accepted', 'enquiry-event:accepted']
+    await createAcceptedEngagementConversation(accepted, 'professional-1', {
+      async createEngagement() {
+        staged.push('engagement')
+        return 'engagement-1'
+      },
+      async createConversation() {
+        if (failConversation) throw Error('conversation insert failed')
+        staged.push('conversation')
+      },
+      async recordCreation() {
+        staged.push('engagement-event:created')
+      },
+    })
+    committed.push(...staged)
+  }
+  await assert.rejects(transaction(true))
+  assert.deepEqual(committed, [])
+  await transaction(false)
+  assert.deepEqual(committed, [
+    'enquiry:accepted',
+    'enquiry-event:accepted',
+    'engagement',
+    'conversation',
+    'engagement-event:created',
+  ])
+})
+
+test('a serialized duplicate acceptance creates only one engagement and conversation', async () => {
+  let status: 'pending' | 'accepted' = 'pending'
+  let engagementCount = 0
+  let conversationCount = 0
+  let lock: Promise<void> = Promise.resolve()
+  const accept = async () => {
+    const previous = lock
+    let release!: () => void
+    lock = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await previous
+    try {
+      if (status !== 'pending')
+        throw new MarketplaceEnquiryWorkflowError('conflict')
+      await createAcceptedEngagementConversation(accepted, 'professional-1', {
+        async createEngagement() {
+          engagementCount++
+          return 'engagement-1'
+        },
+        async createConversation() {
+          conversationCount++
+        },
+        async recordCreation() {},
+      })
+      status = 'accepted'
+    } finally {
+      release()
+    }
+  }
+  const results = await Promise.allSettled([accept(), accept()])
+  assert.deepEqual(
+    results.map((result) => result.status),
+    ['fulfilled', 'rejected'],
+  )
+  assert.equal(engagementCount, 1)
+  assert.equal(conversationCount, 1)
+})

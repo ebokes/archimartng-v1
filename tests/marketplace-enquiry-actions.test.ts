@@ -35,7 +35,7 @@ test('direct Server Action calls are denied while Phase 2 gates are disabled', a
   assert.equal(result.completed, false)
 })
 
-test('direct acceptance stays denied even if an obsolete environment switch is set', async () => {
+test('direct acceptance stays denied without an exact disposable subject even when local switch is set', async () => {
   const keys = [
     'NODE_ENV',
     'VERCEL_ENV',
