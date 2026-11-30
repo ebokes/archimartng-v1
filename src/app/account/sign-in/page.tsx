@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { isClientSessionAdmissionEnabled } from '@/lib/client-session-admission'
+import { isLocalClientRegistrationAvailable } from '@/lib/client-registration-gate'
 import { ClientSignInForm } from './sign-in-form'
 
 export const dynamic = 'force-dynamic'
@@ -30,13 +31,15 @@ export default function ClientSignInPage() {
           open the dashboard.
         </p>
         <ClientSignInForm />
-        <p className="mt-7 text-sm text-muted-foreground">
-          New here?{' '}
-          <Link href="/account/register" className="font-medium underline">
-            Create a client account
-          </Link>
-          .
-        </p>
+        {isLocalClientRegistrationAvailable() && (
+          <p className="mt-7 text-sm text-muted-foreground">
+            New here?{' '}
+            <Link href="/account/register" className="font-medium underline">
+              Create a client account
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </main>
   )

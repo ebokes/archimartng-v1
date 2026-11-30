@@ -23,6 +23,19 @@ export default async function NewEnquiryPage({
   } catch (error) {
     if (error instanceof MarketplaceAccountAccessError && error.status === 401)
       redirect('/account/sign-in')
+    if (error instanceof MarketplaceAccountAccessError && error.status === 403)
+      return (
+        <main className="mx-auto max-w-2xl px-5 py-12">
+          <h1 className="text-3xl font-semibold">Client sign-in required</h1>
+          <p className="mt-4 text-sm text-muted-foreground">
+            This enquiry requires an active client account. Sign out of any
+            other account before signing in as a client.
+          </p>
+          <Link href="/account/sign-in" className="mt-6 inline-block underline">
+            Go to client sign-in
+          </Link>
+        </main>
+      )
     notFound()
   }
   const slug = (await searchParams).professional

@@ -1,6 +1,7 @@
 'use server'
 
 import { respondToAssignedEnquiry } from '@/lib/marketplace-enquiry-workflow-server'
+import { hasUnexpectedEnquiryActionFields } from '@/lib/marketplace-enquiry-action-fields'
 import {
   isLocalEnquiryAcceptanceEnabled,
   isLocalEnquiryWorkflowEnabled,
@@ -15,12 +16,7 @@ export async function respondToEnquiryAction(
   if (!isLocalEnquiryWorkflowEnabled())
     return { message: 'This page is unavailable.', completed: false }
   const allowed = ['enquiryId', 'decision', 'reason']
-  if (
-    [...formData.keys()].some(
-      (key) => key !== '$ACTION_KEY' && !allowed.includes(key),
-    ) ||
-    allowed.some((key) => formData.getAll(key).length > 1)
-  )
+  if (hasUnexpectedEnquiryActionFields(formData, allowed))
     return { message: 'Invalid response.', completed: false }
   const decision = formData.get('decision')
   if (decision !== 'accepted' && decision !== 'declined')

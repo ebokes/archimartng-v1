@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { isLocalClientRegistrationAvailable } from '@/lib/client-registration-gate'
+import { isClientSessionAdmissionEnabled } from '@/lib/client-session-admission'
 import { isAccountRateLimitReady } from '@/lib/account-rate-limit-store'
 import { PasswordResetForm } from './password-reset-form'
 
@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 }
 
 export default function PasswordResetPage() {
-  if (!isLocalClientRegistrationAvailable() || !isAccountRateLimitReady())
+  if (
+    !isClientSessionAdmissionEnabled(process.env) ||
+    !isAccountRateLimitReady()
+  )
     notFound()
   return (
     <main className="min-h-screen bg-background px-5 py-16 text-foreground sm:px-8">
