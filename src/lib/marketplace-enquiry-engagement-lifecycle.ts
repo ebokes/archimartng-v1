@@ -64,10 +64,18 @@ export function transitionMarketplaceEnquiry(input: {
     if (actor.kind !== 'professional')
       throw new MarketplaceFlowError('forbidden')
   } else if (
+    current === 'declined' &&
+    next === 'pending_professional_response'
+  ) {
+    requireAdministratorReason(actor, input.reason)
+  } else if (
     (current === 'new' || current === 'pending_professional_response') &&
     next === 'cancelled'
   ) {
-    requireAdministratorReason(actor, input.reason)
+    if (actor.kind === 'administrator')
+      requireAdministratorReason(actor, input.reason)
+    else if (actor.kind !== 'client')
+      throw new MarketplaceFlowError('forbidden')
   } else {
     throw new MarketplaceFlowError('invalid_transition')
   }

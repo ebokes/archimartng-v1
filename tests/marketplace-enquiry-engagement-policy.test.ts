@@ -99,6 +99,7 @@ test('enquiry transition matrix denies all unlisted and repeated transitions', (
     ['pending_professional_response:accepted', professional],
     ['pending_professional_response:declined', professional],
     ['pending_professional_response:cancelled', admin],
+    ['declined:pending_professional_response', admin],
   ])
   for (const current of states)
     for (const next of states) {
@@ -163,14 +164,40 @@ test('assignment, cancellation and acceptance require the intended actor and rea
       }),
     'forbidden',
   )
+  assert.equal(
+    transitionMarketplaceEnquiry({
+      current: 'new',
+      next: 'cancelled',
+      actor: client,
+    }).status,
+    'cancelled',
+  )
+  assert.equal(
+    transitionMarketplaceEnquiry({
+      current: 'pending_professional_response',
+      next: 'cancelled',
+      actor: client,
+    }).status,
+    'cancelled',
+  )
   flowRejects(
     () =>
       transitionMarketplaceEnquiry({
-        current: 'new',
-        next: 'cancelled',
-        actor: client,
+        current: 'declined',
+        next: 'pending_professional_response',
+        actor: professional,
       }),
     'forbidden',
+  )
+  flowRejects(
+    () =>
+      transitionMarketplaceEnquiry({
+        current: 'declined',
+        next: 'pending_professional_response',
+        actor: admin,
+        reason: ' ',
+      }),
+    'missing_reason',
   )
   flowRejects(
     () =>

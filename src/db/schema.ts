@@ -36,6 +36,24 @@ export const enquiryStatus = pgEnum('enquiry_status', [
   'closed',
   'spam',
 ])
+export const marketplaceEnquiryStatus = pgEnum('marketplace_enquiry_status', [
+  'new',
+  'pending_professional_response',
+  'accepted',
+  'declined',
+  'cancelled',
+])
+export const marketplaceEngagementStatus = pgEnum(
+  'marketplace_engagement_status',
+  [
+    'accepted',
+    'in_progress',
+    'completion_proposed',
+    'completed',
+    'disputed',
+    'administratively_closed',
+  ],
+)
 export const marketplaceRole = pgEnum('marketplace_role', [
   'client',
   'professional',
@@ -548,6 +566,194 @@ export const professionalProfileDisputeEvents = pgTable(
     check(
       'professional_dispute_event_reason_nonblank',
       sql`length(btrim(${table.reason})) > 0`,
+    ),
+  ],
+)
+
+// V1 enquiries stay intact. Only a new authenticated submission receives this
+// one-to-one account link; matching legacy contact details never create one.
+export const marketplaceEnquiries = pgTable(
+  'marketplace_enquiries',
+  {
+    enquiryId: uuid('enquiry_id')
+      .primaryKey()
+      .references(() => enquiries.id, { onDelete: 'restrict' }),
+    clientAccountId: uuid('client_account_id')
+      .notNull()
+      .references(() => marketplaceAccounts.id, { onDelete: 'restrict' }),
+    assignedProfessionalAccountId: uuid(
+      'assigned_professional_account_id',
+    ).references(() => professionalAccounts.accountId, {
+      onDelete: 'restrict',
+    }),
+    status: marketplaceEnquiryStatus('status').default('new').notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    index('marketplace_enquiries_client_created_idx').on(
+      table.clientAccountId,
+      table.createdAt,
+    ),
+    index('marketplace_enquiries_assignee_status_created_idx').on(
+      table.assignedProfessionalAccountId,
+      table.status,
+      table.createdAt,
+    ),
+    index('marketplace_enquiries_status_created_idx').on(
+      table.status,
+      table.createdAt,
+    ),
+    check(
+      'marketplace_enquiries_response_requires_assignee',
+      sql`${table.status} NOT IN ('pending_professional_response', 'accepted', 'declined') OR ${table.assignedProfessionalAccountId} IS NOT NULL`,
+    ),
+  ],
+)
+
+export const marketplaceEnquiryEvents = pgTable(
+  'marketplace_enquiry_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    enquiryId: uuid('enquiry_id')
+      .notNull()
+      .references(() => marketplaceEnquiries.enquiryId, {
+        onDelete: 'restrict',
+      }),
+    action: text('action').notNull(),
+    actorKind: text('actor_kind').notNull(),
+    actorAccountId: uuid('actor_account_id').references(
+      () => marketplaceAccounts.id,
+      { onDelete: 'restrict' },
+    ),
+    actorAdminId: uuid('actor_admin_id').references(() => admins.id, {
+      onDelete: 'restrict',
+    }),
+    previousStatus: marketplaceEnquiryStatus('previous_status'),
+    nextStatus: marketplaceEnquiryStatus('next_status').notNull(),
+    previousProfessionalAccountId: uuid(
+      'previous_professional_account_id',
+    ).references(() => professionalAccounts.accountId, {
+      onDelete: 'restrict',
+    }),
+    assignedProfessionalAccountId: uuid(
+      'assigned_professional_account_id',
+    ).references(() => professionalAccounts.accountId, {
+      onDelete: 'restrict',
+    }),
+    reason: text('reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('marketplace_enquiry_events_enquiry_created_idx').on(
+      table.enquiryId,
+      table.createdAt,
+    ),
+    index('marketplace_enquiry_events_admin_created_idx').on(
+      table.actorAdminId,
+      table.createdAt,
+    ),
+    check(
+      'marketplace_enquiry_events_action_valid',
+      sql`${table.action} IN ('submitted', 'assigned', 'accepted', 'declined', 'cancelled', 'reassigned')`,
+    ),
+    check(
+      'marketplace_enquiry_events_actor_valid',
+      sql`(${table.actorKind} IN ('client', 'professional') AND ${table.actorAccountId} IS NOT NULL AND ${table.actorAdminId} IS NULL) OR (${table.actorKind} = 'administrator' AND ${table.actorAccountId} IS NULL AND ${table.actorAdminId} IS NOT NULL) OR (${table.actorKind} = 'system' AND ${table.actorAccountId} IS NULL AND ${table.actorAdminId} IS NULL)`,
+    ),
+    check(
+      'marketplace_enquiry_events_admin_reason_required',
+      sql`${table.actorKind} <> 'administrator' OR (${table.reason} IS NOT NULL AND length(btrim(${table.reason})) > 0)`,
+    ),
+  ],
+)
+
+export const marketplaceEngagements = pgTable(
+  'marketplace_engagements',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    enquiryId: uuid('enquiry_id')
+      .notNull()
+      .unique()
+      .references(() => marketplaceEnquiries.enquiryId, {
+        onDelete: 'restrict',
+      }),
+    clientAccountId: uuid('client_account_id')
+      .notNull()
+      .references(() => marketplaceAccounts.id, { onDelete: 'restrict' }),
+    professionalAccountId: uuid('professional_account_id')
+      .notNull()
+      .references(() => professionalAccounts.accountId, {
+        onDelete: 'restrict',
+      }),
+    status: marketplaceEngagementStatus('status').default('accepted').notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    index('marketplace_engagements_client_created_idx').on(
+      table.clientAccountId,
+      table.createdAt,
+    ),
+    index('marketplace_engagements_professional_status_idx').on(
+      table.professionalAccountId,
+      table.status,
+    ),
+    index('marketplace_engagements_status_created_idx').on(
+      table.status,
+      table.createdAt,
+    ),
+    check(
+      'marketplace_engagements_distinct_participants',
+      sql`${table.clientAccountId} <> ${table.professionalAccountId}`,
+    ),
+  ],
+)
+
+export const marketplaceEngagementEvents = pgTable(
+  'marketplace_engagement_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    engagementId: uuid('engagement_id')
+      .notNull()
+      .references(() => marketplaceEngagements.id, { onDelete: 'restrict' }),
+    action: text('action').notNull(),
+    actorKind: text('actor_kind').notNull(),
+    actorAccountId: uuid('actor_account_id').references(
+      () => marketplaceAccounts.id,
+      { onDelete: 'restrict' },
+    ),
+    actorAdminId: uuid('actor_admin_id').references(() => admins.id, {
+      onDelete: 'restrict',
+    }),
+    previousStatus: marketplaceEngagementStatus('previous_status'),
+    nextStatus: marketplaceEngagementStatus('next_status').notNull(),
+    detail: text('detail'),
+    reason: text('reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('marketplace_engagement_events_engagement_created_idx').on(
+      table.engagementId,
+      table.createdAt,
+    ),
+    index('marketplace_engagement_events_admin_created_idx').on(
+      table.actorAdminId,
+      table.createdAt,
+    ),
+    check(
+      'marketplace_engagement_events_action_valid',
+      sql`${table.action} IN ('created', 'progress_updated', 'completion_proposed', 'completed', 'disputed', 'administratively_closed')`,
+    ),
+    check(
+      'marketplace_engagement_events_actor_valid',
+      sql`(${table.actorKind} IN ('client', 'professional') AND ${table.actorAccountId} IS NOT NULL AND ${table.actorAdminId} IS NULL) OR (${table.actorKind} = 'administrator' AND ${table.actorAccountId} IS NULL AND ${table.actorAdminId} IS NOT NULL) OR (${table.actorKind} = 'system' AND ${table.actorAccountId} IS NULL AND ${table.actorAdminId} IS NULL)`,
+    ),
+    check(
+      'marketplace_engagement_events_admin_reason_required',
+      sql`${table.actorKind} <> 'administrator' OR (${table.reason} IS NOT NULL AND length(btrim(${table.reason})) > 0)`,
     ),
   ],
 )
