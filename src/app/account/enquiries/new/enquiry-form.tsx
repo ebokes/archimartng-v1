@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
 import { submitAuthenticatedEnquiryAction } from './actions'
 
 export function AuthenticatedEnquiryForm({ slug }: { slug: string }) {
@@ -35,8 +36,13 @@ export function AuthenticatedEnquiryForm({ slug }: { slug: string }) {
       </label>
       <label className="flex gap-2 text-sm">
         <input type="checkbox" name="consentAccepted" value="yes" required />I
-        agree to Archimart using my contact details to handle this enquiry, as
-        described in the privacy notice.
+        agree to Archimart using my account contact details to handle this
+        enquiry and showing my message to the assigned professional, as
+        described in the{' '}
+        <Link href="/privacy" className="underline">
+          privacy notice
+        </Link>
+        .
       </label>
       <button
         type="submit"

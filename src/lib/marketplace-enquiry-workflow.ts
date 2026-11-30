@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { z } from 'zod'
-import { ENQUIRY_CONSENT_VERSION } from './enquiry-input'
 import {
   authorizeAutomaticProfessionalAssignment,
   authorizeClientEnquirySubmission,
@@ -16,6 +15,11 @@ export const authenticatedEnquiryInput = z.strictObject({
   phone: z.string().trim().max(40),
   consentAccepted: z.literal('yes'),
 })
+
+// Keep the anonymous V1 consent version unchanged. This version records the
+// authenticated form's explicit disclosure to the assigned professional.
+export const AUTHENTICATED_ENQUIRY_CONSENT_VERSION =
+  'enquiry-v2-authenticated-1'
 
 export class MarketplaceEnquiryWorkflowError extends Error {
   constructor(readonly code: 'unavailable' | 'invalid' | 'conflict') {
@@ -117,7 +121,7 @@ export function createMarketplaceEnquiryWorkflow(deps: {
               phone: parsed.data.phone || null,
               message: parsed.data.message,
               consentAccepted: true,
-              consentVersion: ENQUIRY_CONSENT_VERSION,
+              consentVersion: AUTHENTICATED_ENQUIRY_CONSENT_VERSION,
               professionalId: ctx.target.id,
               clientAccountId: account.id,
               assignedProfessionalAccountId: assignee,

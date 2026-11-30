@@ -45,7 +45,8 @@ export function EnquiryResponseForm({
       </div>
       {!acceptanceEnabled && (
         <p className="text-xs text-muted-foreground">
-          Acceptance is awaiting a product decision about conversations.
+          Acceptance remains unavailable until the required conversation
+          foundation is approved and verified.
         </p>
       )}
       {state.message && (

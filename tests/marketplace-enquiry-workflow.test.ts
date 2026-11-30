@@ -115,7 +115,7 @@ test('submission uses trusted client and owner, preserving consent and identity'
     phone: null,
     message: input.message,
     consentAccepted: true,
-    consentVersion: 'enquiry-v1',
+    consentVersion: 'enquiry-v2-authenticated-1',
     professionalId: 'listing-1',
     clientAccountId: client.id,
     assignedProfessionalAccountId: professional.id,

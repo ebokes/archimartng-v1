@@ -8,6 +8,7 @@ import {
   admins,
   enquiries,
   marketplaceAccounts,
+  marketplaceConversations,
   marketplaceEngagementEvents,
   marketplaceEngagements,
   marketplaceEnquiries,
@@ -17,6 +18,7 @@ import {
 } from '@/db/schema'
 import { accountRateLimiter } from './account-rate-limit-store'
 import { trustedClientAddress } from './account-rate-limit-client'
+import { createAcceptedEngagementConversation } from './marketplace-accepted-conversation'
 import {
   createMarketplaceEnquiryWorkflow,
   MarketplaceEnquiryWorkflowError,
@@ -319,7 +321,13 @@ const workflow = createMarketplaceEnquiryWorkflow({
                 ),
               ),
             )
-            .returning({ enquiryId: marketplaceEnquiries.enquiryId })
+            .returning({
+              enquiryId: marketplaceEnquiries.enquiryId,
+              status: marketplaceEnquiries.status,
+              clientAccountId: marketplaceEnquiries.clientAccountId,
+              assignedProfessionalAccountId:
+                marketplaceEnquiries.assignedProfessionalAccountId,
+            })
           if (!changed) throw new MarketplaceEnquiryWorkflowError('conflict')
           await tx.insert(marketplaceEnquiryEvents).values({
             enquiryId,
@@ -332,22 +340,39 @@ const workflow = createMarketplaceEnquiryWorkflow({
             reason,
           })
           if (decision === 'accepted') {
-            const [engagement] = await tx
-              .insert(marketplaceEngagements)
-              .values({
-                enquiryId,
-                clientAccountId: enquiry!.clientAccountId,
-                professionalAccountId: account.id,
-                status: 'accepted',
-              })
-              .returning({ id: marketplaceEngagements.id })
-            await tx.insert(marketplaceEngagementEvents).values({
-              engagementId: engagement.id,
-              action: 'created',
-              actorKind: 'professional',
-              actorAccountId: account.id,
-              nextStatus: 'accepted',
-            })
+            await createAcceptedEngagementConversation(
+              {
+                id: changed.enquiryId,
+                status: changed.status,
+                clientAccountId: changed.clientAccountId,
+                assignedProfessionalAccountId:
+                  changed.assignedProfessionalAccountId,
+              },
+              account.id,
+              {
+                async createEngagement(values) {
+                  const [engagement] = await tx
+                    .insert(marketplaceEngagements)
+                    .values({ ...values, status: 'accepted' })
+                    .returning({ id: marketplaceEngagements.id })
+                  return engagement.id
+                },
+                async createConversation(engagementId) {
+                  await tx
+                    .insert(marketplaceConversations)
+                    .values({ engagementId })
+                },
+                async recordCreation(engagementId) {
+                  await tx.insert(marketplaceEngagementEvents).values({
+                    engagementId,
+                    action: 'created',
+                    actorKind: 'professional',
+                    actorAccountId: account.id,
+                    nextStatus: 'accepted',
+                  })
+                },
+              },
+            )
           }
         },
       })

@@ -710,6 +710,20 @@ export const marketplaceEngagements = pgTable(
   ],
 )
 
+// A conversation is created in the same transaction as professional acceptance.
+// Its participants are the engagement's persisted client and professional;
+// no request-supplied participant IDs or messages are stored here.
+export const marketplaceConversations = pgTable('marketplace_conversations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  engagementId: uuid('engagement_id')
+    .notNull()
+    .unique()
+    .references(() => marketplaceEngagements.id, { onDelete: 'restrict' }),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+})
+
 export const marketplaceEngagementEvents = pgTable(
   'marketplace_engagement_events',
   {

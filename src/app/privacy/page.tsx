@@ -90,11 +90,12 @@ export default function PrivacyPage() {
             profile.
           </p>
           <p className="mt-3">
-            Enquiries are not public. If needed to respond to an enquiry,
-            Archimart may manually share the contact details and message with
-            the professional in the listing, as described beside the enquiry
-            form. The application does not send automated notifications or
-            marketing messages.
+            Enquiries are not public. For authenticated marketplace enquiries,
+            the assigned approved professional can see the enquiry message in
+            their private inbox. Archimart may manually share contact details
+            where needed to handle an enquiry. The existing anonymous enquiry
+            process remains administrator-managed. The application does not send
+            automated enquiry notifications or marketing messages.
           </p>
         </section>
 
