@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { authDb } from '@/db/auth-client'
 import { user } from '@/db/auth-schema'
 import {
@@ -31,6 +31,7 @@ export async function getAdminProfessionalAccounts() {
       name: user.name,
       email: user.email,
       approvalStatus: professionalAccounts.approvalStatus,
+      profileId: professionalAccounts.profileId,
       createdAt: professionalAccounts.createdAt,
     })
     .from(professionalAccounts)
@@ -39,12 +40,7 @@ export async function getAdminProfessionalAccounts() {
       eq(marketplaceAccounts.id, professionalAccounts.accountId),
     )
     .innerJoin(user, eq(user.id, marketplaceAccounts.authSubject))
-    .where(
-      and(
-        eq(marketplaceAccounts.role, 'professional'),
-        isNull(professionalAccounts.profileId),
-      ),
-    )
+    .where(eq(marketplaceAccounts.role, 'professional'))
     .orderBy(desc(professionalAccounts.createdAt))
     .limit(50)
 }

@@ -35,12 +35,12 @@ export default async function ProfessionalAccountsPage() {
           Professional account review
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Accounts without a linked profile. Review pending decisions or open an
-          approved account to assess an existing profile claim.
+          Review pending decisions, profile claims, and disputes on linked
+          profiles.
         </p>
         {accounts.length === 0 ? (
           <p className="mt-8 rounded-xl border border-dashed border-border p-8 text-sm text-muted-foreground">
-            No unlinked professional accounts.
+            No professional accounts.
           </p>
         ) : (
           <div className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
@@ -52,7 +52,8 @@ export default async function ProfessionalAccountsPage() {
                 <div>
                   <p className="font-semibold">{account.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {account.email} · {account.approvalStatus}
+                    {account.email} · {account.approvalStatus} ·{' '}
+                    {account.profileId ? 'Linked profile' : 'No linked profile'}
                   </p>
                 </div>
                 <Link

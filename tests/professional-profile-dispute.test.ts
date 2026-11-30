@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { isMarketplaceAccountId } from '../src/lib/marketplace-account-management-gates'
 import {
   createProfessionalProfileDisputeBoundary,
   ProfessionalProfileDisputeError,
@@ -8,6 +9,10 @@ import {
 const accountId = '11111111-1111-4111-8111-111111111111'
 const adminId = '22222222-2222-4222-8222-222222222222'
 const profileId = '33333333-3333-4333-8333-333333333333'
+test('administrator detail views accept a full account UUID and reject malformed IDs', () => {
+  assert.equal(isMarketplaceAccountId(accountId), true)
+  assert.equal(isMarketplaceAccountId('11111111-1111-4111-111111111111'), false)
+})
 type State = {
   role: 'client' | 'professional'
   status: 'active' | 'suspended' | 'closed'

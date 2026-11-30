@@ -10,13 +10,12 @@ import {
   professionals,
 } from '@/db/schema'
 import {
+  isMarketplaceAccountId,
   isLocalClosureManagementEnabled,
   isLocalDisputeManagementEnabled,
 } from './marketplace-account-management-gates'
 import { requireMarketplaceStatus } from './require-marketplace-account'
 import { requireAdmin } from './require-admin'
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function getOwnClosureRequest() {
   if (!isLocalClosureManagementEnabled()) return null
@@ -42,7 +41,8 @@ export async function getOwnClosureRequest() {
 
 export async function getAdminClosureRequests(accountId: string) {
   await requireAdmin()
-  if (!isLocalClosureManagementEnabled() || !uuid.test(accountId)) return []
+  if (!isLocalClosureManagementEnabled() || !isMarketplaceAccountId(accountId))
+    return []
   return authDb
     .select({
       id: marketplaceAccountClosureRequests.id,
@@ -64,7 +64,8 @@ export async function getAdminClosureRequests(accountId: string) {
 
 export async function getAdminDisputeDetails(accountId: string) {
   await requireAdmin()
-  if (!isLocalDisputeManagementEnabled() || !uuid.test(accountId)) return null
+  if (!isLocalDisputeManagementEnabled() || !isMarketplaceAccountId(accountId))
+    return null
   const [owner] = await authDb
     .select({
       profileId: professionalAccounts.profileId,
