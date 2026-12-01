@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClientSignInForm } from '@/app/account/sign-in/sign-in-form'
 import { isDisposableProfessionalStatusPageEnabled } from '@/lib/professional-onboarding-gate'
+import { safeReturnDestination } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -10,8 +11,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function ProfessionalSignInPage() {
+export default async function ProfessionalSignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string }>
+}) {
   if (!isDisposableProfessionalStatusPageEnabled()) notFound()
+  const destination = safeReturnDestination(
+    'professional',
+    (await searchParams).returnTo,
+  )
   return (
     <main className="min-h-screen bg-background px-5 py-16 text-foreground sm:px-8">
       <div className="mx-auto max-w-md">
@@ -28,7 +37,7 @@ export default function ProfessionalSignInPage() {
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           Sign in to see your professional approval status.
         </p>
-        <ClientSignInForm destination="/account/professional/status" />
+        <ClientSignInForm destination={destination} area="professional" />
       </div>
     </main>
   )

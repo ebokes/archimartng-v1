@@ -6,6 +6,7 @@ import { isLocalClientRegistrationAvailable } from '@/lib/client-registration-ga
 import { ClientSignInForm } from './sign-in-form'
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 import { clientSignInDestination } from '@/lib/professional-enquiry-navigation'
+import { safeReturnDestination } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -16,13 +17,18 @@ export const metadata: Metadata = {
 export default async function ClientSignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ professional?: string }>
+  searchParams: Promise<{ professional?: string; returnTo?: string }>
 }) {
   if (!isClientSessionAdmissionEnabled(process.env)) notFound()
-  const destination = clientSignInDestination(
-    (await searchParams).professional,
-    isLocalEnquiryWorkflowEnabled(),
-  )
+  const selection = await searchParams
+  const enquiriesEnabled = isLocalEnquiryWorkflowEnabled()
+  const requested = selection.returnTo
+    ? safeReturnDestination('client', selection.returnTo)
+    : clientSignInDestination(selection.professional, enquiriesEnabled)
+  const destination =
+    !enquiriesEnabled && requested.startsWith('/account/enquiries')
+      ? '/account'
+      : requested
   return (
     <main className="min-h-screen bg-background px-5 py-16 text-foreground sm:px-8">
       <div className="mx-auto max-w-md">

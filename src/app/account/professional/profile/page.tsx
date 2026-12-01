@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { ClientSignOutButton } from '@/app/account/sign-out-button'
-import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authorization'
+import { handleApprovedProfessionalPageError } from '@/lib/approved-professional-page-error'
+import { isDisposableProfessionalStatusPageEnabled } from '@/lib/professional-onboarding-gate'
 import { isProfessionalDisputeSchemaReady } from '@/lib/professional-dispute-schema-gate'
 import { getOwnProfessionalProfile } from '@/lib/own-professional-profile'
 import { ProfessionalProfileEditForm } from './profile-edit-form'
@@ -25,15 +26,15 @@ const verificationLabels = {
 } as const
 
 export default async function OwnProfessionalProfilePage() {
+  if (!isDisposableProfessionalStatusPageEnabled()) notFound()
   let profile
   try {
     profile = await getOwnProfessionalProfile()
   } catch (error) {
-    if (error instanceof MarketplaceAccountAccessError) {
-      if (error.status === 401) redirect('/account/professional/sign-in')
-      notFound()
-    }
-    throw error
+    return await handleApprovedProfessionalPageError(
+      error,
+      '/account/professional/profile',
+    )
   }
 
   return (

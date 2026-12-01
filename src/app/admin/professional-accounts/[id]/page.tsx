@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import {
   getAdminProfessionalAccount,
   isLocalProfessionalAccountReviewEnabled,
@@ -43,8 +43,7 @@ export default async function ProfessionalAccountPage({
   try {
     account = await getAdminProfessionalAccount(id)
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/professional-accounts/${id}`)
   }
   if (!account) notFound()
   const dispute = isLocalDisputeManagementEnabled()
@@ -70,8 +69,7 @@ export default async function ProfessionalAccountPage({
           : Promise.resolve(null),
       ])
     } catch (error) {
-      if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-      throw error
+      handleAdminPageError(error, `/admin/professional-accounts/${id}`)
     }
   }
 

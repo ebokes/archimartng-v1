@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import {
   getAdminMarketplaceAccount,
   isLocalAccountStatusManagementEnabled,
@@ -34,8 +34,7 @@ export default async function MarketplaceAccountPage({
   try {
     account = await getAdminMarketplaceAccount(id)
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/marketplace-accounts/${id}`)
   }
   if (!account) notFound()
   const closureRequests = isLocalClosureManagementEnabled()

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminProfessional } from '@/lib/professionals'
 import { updateProfessional } from '../../actions'
 import { ProfessionalForm } from '../../professional-form'
@@ -23,8 +23,7 @@ export default async function EditProfessionalPage({
   try {
     profile = await getAdminProfessional(id)
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/professionals/${id}/edit`)
   }
   if (!profile) notFound()
   return (

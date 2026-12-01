@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authorization'
-import { MarketplaceFlowAccessError } from '@/lib/marketplace-enquiry-engagement-authorization'
+import { notFound } from 'next/navigation'
+import { handleApprovedProfessionalPageError } from '@/lib/approved-professional-page-error'
 import { marketplaceFlowReaders } from '@/lib/marketplace-flow-readers'
 import { requireApprovedProfessional } from '@/lib/require-marketplace-account'
 import {
@@ -26,13 +25,10 @@ export default async function AssignedEnquiriesPage() {
     acceptanceEnabled = isLocalEnquiryAcceptanceEnabled(account.authSubject)
     rows = await marketplaceFlowReaders.listAssignedProfessionalEnquiries()
   } catch (error) {
-    if (
-      (error instanceof MarketplaceAccountAccessError ||
-        error instanceof MarketplaceFlowAccessError) &&
-      error.status === 401
+    return await handleApprovedProfessionalPageError(
+      error,
+      '/account/professional/enquiries',
     )
-      redirect('/account/professional/sign-in')
-    notFound()
   }
   return (
     <main className="mx-auto max-w-3xl px-5 py-12">

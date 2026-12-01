@@ -5,6 +5,7 @@ import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authori
 import { MarketplaceFlowAccessError } from '@/lib/marketplace-enquiry-engagement-authorization'
 import { marketplaceFlowReaders } from '@/lib/marketplace-flow-readers'
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default async function OwnEnquiriesPage() {
         error instanceof MarketplaceFlowAccessError) &&
       error.status === 401
     )
-      redirect('/account/sign-in')
+      redirect(protectedSignInHref('client', '/account/enquiries'))
     if (
       (error instanceof MarketplaceAccountAccessError ||
         error instanceof MarketplaceFlowAccessError) &&
@@ -31,17 +32,15 @@ export default async function OwnEnquiriesPage() {
     )
       return (
         <main className="mx-auto max-w-3xl px-5 py-12">
-          <h1 className="text-3xl font-semibold">Client sign-in required</h1>
+          <h1 className="text-3xl font-semibold">
+            Client account access unavailable
+          </h1>
           <p className="mt-4 text-sm text-muted-foreground">
-            Enquiry history requires your active client account. Sign out of any
-            other account before signing in as a client.
+            Enquiry history requires an active, verified client account.
           </p>
-          <Link href="/account/sign-in" className="mt-6 inline-block underline">
-            Go to client sign-in
-          </Link>
         </main>
       )
-    notFound()
+    throw error
   }
   return (
     <main className="mx-auto max-w-3xl px-5 py-12">

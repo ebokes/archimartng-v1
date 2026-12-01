@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authClient } from '@/lib/auth-browser'
+import { safeReturnDestination } from '@/lib/protected-return-path'
 
 export function ClientSignInForm({
   destination = '/account',
+  area = 'client',
 }: {
-  destination?:
-    | '/account'
-    | '/account/professional/status'
-    | `/account/enquiries/new?professional=${string}`
+  destination?: string
+  area?: 'client' | 'professional'
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
@@ -36,7 +36,7 @@ export function ClientSignInForm({
         )
         return
       }
-      router.replace(destination)
+      router.replace(safeReturnDestination(area, destination))
       router.refresh()
     } catch {
       setError('Sign in is unavailable right now. Please try again.')

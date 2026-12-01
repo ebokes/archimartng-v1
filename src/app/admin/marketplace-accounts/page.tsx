@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import {
   isLocalAccountStatusManagementEnabled,
   listAdminMarketplaceAccounts,
@@ -19,8 +19,7 @@ export default async function MarketplaceAccountsPage() {
   try {
     accounts = await listAdminMarketplaceAccounts()
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/marketplace-accounts`)
   }
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">

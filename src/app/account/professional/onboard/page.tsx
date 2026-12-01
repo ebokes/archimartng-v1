@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { professionalOnboardingPageAccess } from '@/lib/professional-onboarding-page-access'
 import { requireClientAccount } from '@/lib/require-marketplace-account'
 import { ProfessionalOnboardingForm } from './onboarding-form'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function ProfessionalOnboardingPage() {
   const access = await professionalOnboardingPageAccess(requireClientAccount)
-  if (access.status === 'sign-in') redirect('/account/sign-in')
+  if (access.status === 'sign-in')
+    redirect(protectedSignInHref('client', '/account/professional/onboard'))
   if (access.status === 'denied') notFound()
 
   return (

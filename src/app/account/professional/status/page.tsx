@@ -5,6 +5,7 @@ import { ClientSignOutButton } from '@/app/account/sign-out-button'
 import { professionalStatusPageAccess } from '@/lib/professional-onboarding-page-access'
 import { getOwnProfessionalOnboardingStatus } from '@/lib/professional-onboarding-server'
 import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -34,7 +35,10 @@ export default async function ProfessionalStatusPage() {
     getOwnProfessionalOnboardingStatus,
   )
   if (access.status !== 'allowed') {
-    if (access.status === 'sign-in') redirect('/account/professional/sign-in')
+    if (access.status === 'sign-in')
+      redirect(
+        protectedSignInHref('professional', '/account/professional/status'),
+      )
     notFound()
   }
 
@@ -68,7 +72,7 @@ export default async function ProfessionalStatusPage() {
           )}
           {isLocalClosureManagementEnabled() && (
             <Link
-              href="/account/close"
+              href="/account/close?from=professional"
               className="mt-6 ml-3 inline-block rounded-lg border border-border px-5 py-3 text-sm font-semibold"
             >
               Request account closure

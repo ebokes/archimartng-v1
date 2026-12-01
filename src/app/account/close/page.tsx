@@ -5,6 +5,7 @@ import { getOwnClosureRequest } from '@/lib/account-management-views'
 import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
 import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authorization'
 import { ClosureRequestForm } from './request-form'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -12,14 +13,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function AccountClosurePage() {
+export default async function AccountClosurePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>
+}) {
   if (!isLocalClosureManagementEnabled()) notFound()
+  const fromProfessional = (await searchParams).from === 'professional'
   let request: Awaited<ReturnType<typeof getOwnClosureRequest>>
   try {
     request = await getOwnClosureRequest()
   } catch (error) {
     if (error instanceof MarketplaceAccountAccessError) {
-      if (error.status === 401) redirect('/account/sign-in')
+      if (error.status === 401)
+        redirect(
+          protectedSignInHref(
+            fromProfessional ? 'professional' : 'client',
+            fromProfessional
+              ? '/account/close?from=professional'
+              : '/account/close',
+          ),
+        )
       notFound()
     }
     throw error

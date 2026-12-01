@@ -6,6 +6,7 @@ import { mayStartDisposableProfessionalOnboarding } from '@/lib/professional-onb
 import { requireClientAccount } from '@/lib/require-marketplace-account'
 import { ClientSignOutButton } from './sign-out-button'
 import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
 export default async function ClientDashboard() {
   const access = await clientPageAccess(requireClientAccount)
   if (access.status !== 'allowed') {
-    if (access.status === 'sign-in') redirect('/account/sign-in')
+    if (access.status === 'sign-in')
+      redirect(protectedSignInHref('client', '/account'))
     notFound()
   }
 

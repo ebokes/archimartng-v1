@@ -5,10 +5,8 @@ import { MarketplaceAccountAccessError } from '@/lib/marketplace-account-authori
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 import { requireClientAccount } from '@/lib/require-marketplace-account'
 import { getPublishedProfessional } from '@/lib/professionals'
-import {
-  professionalEnquirySignInPath,
-  selectedProfessionalSlug,
-} from '@/lib/professional-enquiry-navigation'
+import { selectedProfessionalSlug } from '@/lib/professional-enquiry-navigation'
+import { protectedSignInHref } from '@/lib/protected-return-path'
 import { AuthenticatedEnquiryForm } from './enquiry-form'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +23,10 @@ export default async function NewEnquiryPage({
   if (!isLocalEnquiryWorkflowEnabled()) notFound()
   const slug = selectedProfessionalSlug((await searchParams).professional)
   if (!slug) notFound()
-  const signInPath = professionalEnquirySignInPath(slug)
+  const signInPath = protectedSignInHref(
+    'client',
+    `/account/enquiries/new?professional=${slug}`,
+  )
   try {
     await requireClientAccount()
   } catch (error) {
@@ -34,17 +35,15 @@ export default async function NewEnquiryPage({
     if (error instanceof MarketplaceAccountAccessError && error.status === 403)
       return (
         <main className="mx-auto max-w-2xl px-5 py-12">
-          <h1 className="text-3xl font-semibold">Client sign-in required</h1>
+          <h1 className="text-3xl font-semibold">
+            Client account access unavailable
+          </h1>
           <p className="mt-4 text-sm text-muted-foreground">
-            This enquiry requires an active client account. Sign out of any
-            other account before signing in as a client.
+            This enquiry requires an active, verified client account.
           </p>
-          <Link href={signInPath} className="mt-6 inline-block underline">
-            Go to client sign-in
-          </Link>
         </main>
       )
-    notFound()
+    throw error
   }
   const profile = await getPublishedProfessional(slug)
   if (!profile) notFound()

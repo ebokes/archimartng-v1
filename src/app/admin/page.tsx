@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminDashboard } from '@/lib/admin-dashboard'
 import { isLocalProfessionalAccountReviewEnabled } from '@/lib/admin-professional-accounts'
 import { isLocalAccountStatusManagementEnabled } from '@/lib/admin-marketplace-accounts'
@@ -39,8 +38,7 @@ export default async function AdminPage() {
   try {
     dashboard = await getAdminDashboard()
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin`)
   }
 
   const { admin, counts, recentEnquiries, recentApplications } = dashboard
