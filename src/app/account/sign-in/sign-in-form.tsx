@@ -10,7 +10,10 @@ import { authClient } from '@/lib/auth-browser'
 export function ClientSignInForm({
   destination = '/account',
 }: {
-  destination?: '/account' | '/account/professional/status'
+  destination?:
+    | '/account'
+    | '/account/professional/status'
+    | `/account/enquiries/new?professional=${string}`
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)

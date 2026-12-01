@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { isClientSessionAdmissionEnabled } from '@/lib/client-session-admission'
 import { isLocalClientRegistrationAvailable } from '@/lib/client-registration-gate'
 import { ClientSignInForm } from './sign-in-form'
+import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
+import { clientSignInDestination } from '@/lib/professional-enquiry-navigation'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -11,8 +13,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function ClientSignInPage() {
+export default async function ClientSignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ professional?: string }>
+}) {
   if (!isClientSessionAdmissionEnabled(process.env)) notFound()
+  const destination = clientSignInDestination(
+    (await searchParams).professional,
+    isLocalEnquiryWorkflowEnabled(),
+  )
   return (
     <main className="min-h-screen bg-background px-5 py-16 text-foreground sm:px-8">
       <div className="mx-auto max-w-md">
@@ -30,7 +40,7 @@ export default function ClientSignInPage() {
           Verify your email before signing in. Only active client accounts can
           open the dashboard.
         </p>
-        <ClientSignInForm />
+        <ClientSignInForm destination={destination} />
         {isLocalClientRegistrationAvailable() && (
           <p className="mt-7 text-sm text-muted-foreground">
             New here?{' '}
