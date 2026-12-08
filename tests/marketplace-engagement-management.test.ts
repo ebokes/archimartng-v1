@@ -122,6 +122,10 @@ test('missing, malformed, cross-account and inconsistent history requests fail c
   assert.equal(historyRead, false)
   const crossAccount = createMarketplaceEngagementReaders(
     readerDeps({
+      getClient: async () => ({
+        ...engagement,
+        clientAccountId: 'other-client',
+      }),
       listProfessional: async () => [
         { ...engagement, professionalAccountId: 'other' },
       ],
@@ -131,6 +135,7 @@ test('missing, malformed, cross-account and inconsistent history requests fail c
       }),
     }),
   )
+  await assert.rejects(crossAccount.getClient(id), MarketplaceFlowAccessError)
   await assert.rejects(
     crossAccount.listProfessional(),
     MarketplaceFlowAccessError,
@@ -344,6 +349,7 @@ test('stale, repeated and terminal actions cannot add events', async () => {
     'completed',
     'disputed',
     'administratively_closed',
+    'cancelled',
   ] as const) {
     state = terminal as typeof state
     await assert.rejects(
@@ -431,6 +437,13 @@ test('assignment, role, approval, status and identity changes deny updates', asy
       professional: {
         identity: { id: professional.authSubject, emailVerified: true },
         account: { ...professional, approvalStatus: 'pending' as const },
+        hasAdministratorRecord: false,
+      },
+    },
+    {
+      professional: {
+        identity: { id: professional.authSubject, emailVerified: true },
+        account: { ...professional, approvalStatus: 'rejected' as const },
         hasAdministratorRecord: false,
       },
     },
@@ -552,6 +565,15 @@ test('gate, validation and failed transaction do not commit a partial status or 
       expectedStatus: 'accepted',
       action: 'progress_updated',
       detail: '  ',
+    }),
+    MarketplaceEngagementWorkflowError,
+  )
+  await assert.rejects(
+    failing({
+      engagementId: id,
+      expectedStatus: 'accepted',
+      action: 'progress_updated',
+      detail: 'x'.repeat(2001),
     }),
     MarketplaceEngagementWorkflowError,
   )
