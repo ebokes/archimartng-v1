@@ -1,33 +1,30 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { hasUnexpectedEnquiryActionFields } from '@/lib/marketplace-enquiry-action-fields'
+import { refresh, revalidatePath } from 'next/cache'
+import {
+  createClientCompletionAction,
+  type ConfirmationState,
+} from '@/lib/marketplace-client-completion-action'
 import { confirmClientEngagementCompletion } from '@/lib/marketplace-client-completion-server'
+import { marketplaceEngagementReaders } from '@/lib/marketplace-engagement-readers'
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 
-export type ConfirmationState = { message: string; completed: boolean }
+export type { ConfirmationState }
+
+const run = createClientCompletionAction({
+  enabled: isLocalEnquiryWorkflowEnabled,
+  confirm: confirmClientEngagementCompletion,
+  readCommitted: marketplaceEngagementReaders.getClient,
+  revalidate: (id) => {
+    revalidatePath(`/account/engagements/${id}`)
+    revalidatePath(`/account/professional/engagements/${id}`)
+  },
+  refresh,
+})
 
 export async function confirmEngagementCompletionAction(
-  _state: ConfirmationState,
+  state: ConfirmationState,
   formData: FormData,
 ): Promise<ConfirmationState> {
-  if (!isLocalEnquiryWorkflowEnabled())
-    return { message: 'This page is unavailable.', completed: false }
-  if (hasUnexpectedEnquiryActionFields(formData, ['engagementId']))
-    return { message: 'Invalid confirmation.', completed: false }
-  const value = formData.get('engagementId')
-  if (typeof value !== 'string')
-    return { message: 'Invalid confirmation.', completed: false }
-  try {
-    await confirmClientEngagementCompletion(value)
-    revalidatePath(`/account/engagements/${value}`)
-    revalidatePath(`/account/professional/engagements/${value}`)
-    return { message: 'Completion confirmed.', completed: true }
-  } catch {
-    return {
-      message:
-        'Could not confirm completion. Refresh and review the current status.',
-      completed: false,
-    }
-  }
+  return run(state, formData)
 }
