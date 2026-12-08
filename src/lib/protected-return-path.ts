@@ -15,6 +15,8 @@ const defaultRoutes: Record<ProtectedArea, string> = {
 }
 
 const uuid = '[0-9a-fA-F-]{36}'
+const engagementPathId =
+  '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
 const adminPath = new RegExp(
   `^/admin(?:/(?:enquiries|applications|plans|professionals|marketplace-accounts|professional-accounts)(?:/(?:new|${uuid})(?:/edit)?)?)?$`,
 )
@@ -41,9 +43,15 @@ export function safeReturnDestination(
       [
         '/account',
         '/account/enquiries',
+        '/account/engagements',
         '/account/close',
         '/account/professional/onboard',
       ].includes(pathname)
+    )
+      return pathname
+    if (
+      query === undefined &&
+      new RegExp(`^/account/engagements/${engagementPathId}$`).test(pathname)
     )
       return pathname
     if (pathname === '/account/enquiries/new' && query) {
@@ -61,9 +69,15 @@ export function safeReturnDestination(
         '/account/professional/status',
         '/account/professional/profile',
         '/account/professional/enquiries',
+        '/account/professional/engagements',
       ].includes(pathname)
       ? pathname
-      : fallback
+      : query === undefined &&
+          new RegExp(
+            `^/account/professional/engagements/${engagementPathId}$`,
+          ).test(pathname)
+        ? pathname
+        : fallback
   }
   if (pathname === '/admin/professionals/new' && query) {
     const params = new URLSearchParams(query)

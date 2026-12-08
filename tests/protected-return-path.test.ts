@@ -8,12 +8,19 @@ import {
 test('each protected area returns to its own permitted page after sign-in', () => {
   const cases = [
     ['client', '/account/enquiries'],
+    ['client', '/account/engagements'],
+    ['client', '/account/engagements/11111111-1111-4111-8111-111111111111'],
     [
       'client',
       '/account/enquiries/new?professional=e2e-draft-professional-1794486396687',
     ],
     ['professional', '/account/professional/profile'],
     ['professional', '/account/professional/enquiries'],
+    ['professional', '/account/professional/engagements'],
+    [
+      'professional',
+      '/account/professional/engagements/11111111-1111-4111-8111-111111111111',
+    ],
     ['professional', '/account/close?from=professional'],
     [
       'admin',
@@ -64,5 +71,16 @@ test('unknown resource paths cannot become return destinations', () => {
   assert.equal(
     safeReturnDestination('client', '/account/enquiries/private-id'),
     '/account',
+  )
+  assert.equal(
+    safeReturnDestination('client', '/account/engagements/not-an-id'),
+    '/account',
+  )
+  assert.equal(
+    safeReturnDestination(
+      'professional',
+      '/account/professional/engagements/not-an-id',
+    ),
+    '/account/professional/status',
   )
 })

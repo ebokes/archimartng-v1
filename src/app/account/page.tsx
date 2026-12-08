@@ -7,6 +7,7 @@ import { requireClientAccount } from '@/lib/require-marketplace-account'
 import { ClientSignOutButton } from './sign-out-button'
 import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
 import { protectedSignInHref } from '@/lib/protected-return-path'
+import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -65,6 +66,14 @@ export default async function ClientDashboard() {
             >
               Browse professionals
             </Link>
+            {isLocalEnquiryWorkflowEnabled() && (
+              <Link
+                href="/account/engagements"
+                className="rounded-lg border border-border px-5 py-3 text-sm font-semibold"
+              >
+                Your engagements
+              </Link>
+            )}
             {isLocalClosureManagementEnabled() && (
               <Link
                 href="/account/close"

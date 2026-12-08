@@ -77,3 +77,56 @@ test('direct acceptance stays denied without an exact disposable subject even wh
     }
   }
 })
+
+test('engagement activity action rejects disabled and unexpected direct requests', async () => {
+  const { recordEngagementActivityAction } =
+    await import('../src/app/account/professional/engagements/[id]/actions')
+  const form = new FormData()
+  form.set('engagementId', '11111111-1111-4111-8111-111111111111')
+  form.set('expectedStatus', 'accepted')
+  form.set('action', 'progress_updated')
+  form.set('detail', 'A development progress update')
+  const disabled = await recordEngagementActivityAction(
+    { message: '', completed: false },
+    form,
+  )
+  assert.deepEqual(disabled, {
+    message: 'This page is unavailable.',
+    completed: false,
+  })
+
+  const keys = [
+    'NODE_ENV',
+    'VERCEL_ENV',
+    'ACCOUNT_RATE_LIMIT_ENABLED',
+    'MARKETPLACE_CLIENT_SESSION_ENABLED',
+    'MARKETPLACE_PROFESSIONAL_SESSION_ENABLED',
+    'MARKETPLACE_PHASE2_ENQUIRIES_ENABLED',
+  ] as const
+  const previous = Object.fromEntries(
+    keys.map((key) => [key, process.env[key]]),
+  )
+  try {
+    Reflect.set(process.env, 'NODE_ENV', 'development')
+    delete process.env.VERCEL_ENV
+    process.env.ACCOUNT_RATE_LIMIT_ENABLED = 'true'
+    process.env.MARKETPLACE_CLIENT_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PROFESSIONAL_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PHASE2_ENQUIRIES_ENABLED = 'true'
+    form.set('professionalAccountId', 'attacker-supplied')
+    const forbidden = await recordEngagementActivityAction(
+      { message: '', completed: false },
+      form,
+    )
+    assert.deepEqual(forbidden, {
+      message: 'Invalid update.',
+      completed: false,
+    })
+  } finally {
+    for (const key of keys) {
+      const value = previous[key]
+      if (value === undefined) delete process.env[key]
+      else Reflect.set(process.env, key, value)
+    }
+  }
+})

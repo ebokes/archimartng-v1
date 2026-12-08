@@ -6,6 +6,7 @@ import { professionalStatusPageAccess } from '@/lib/professional-onboarding-page
 import { getOwnProfessionalOnboardingStatus } from '@/lib/professional-onboarding-server'
 import { isLocalClosureManagementEnabled } from '@/lib/marketplace-account-management-gates'
 import { protectedSignInHref } from '@/lib/protected-return-path'
+import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -70,6 +71,15 @@ export default async function ProfessionalStatusPage() {
               View your profile
             </Link>
           )}
+          {access.value.approvalStatus === 'approved' &&
+            isLocalEnquiryWorkflowEnabled() && (
+              <Link
+                href="/account/professional/engagements"
+                className="mt-6 ml-3 inline-block rounded-lg border border-border px-5 py-3 text-sm font-semibold"
+              >
+                Assigned engagements
+              </Link>
+            )}
           {isLocalClosureManagementEnabled() && (
             <Link
               href="/account/close?from=professional"
