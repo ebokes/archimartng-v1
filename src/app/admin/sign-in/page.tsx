@@ -1,13 +1,22 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SignInForm } from './sign-in-form'
+import { safeReturnDestination } from '@/lib/protected-return-path'
 
 export const metadata: Metadata = {
   title: 'Admin sign in | Archimart',
   robots: { index: false, follow: false },
 }
 
-export default function AdminSignInPage() {
+export default async function AdminSignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string }>
+}) {
+  const destination = safeReturnDestination(
+    'admin',
+    (await searchParams).returnTo,
+  )
   return (
     <main className="grid min-h-screen bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.85fr)]">
       <section className="relative isolate hidden overflow-hidden bg-navy px-12 py-12 text-navy-foreground lg:flex lg:flex-col lg:justify-between xl:px-20">
@@ -52,7 +61,7 @@ export default function AdminSignInPage() {
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Use your approved administrator credentials.
           </p>
-          <SignInForm />
+          <SignInForm destination={destination} />
           <Link
             href="/"
             className="mt-10 inline-block text-sm font-medium text-muted-foreground underline-offset-4 hover:text-navy hover:underline"

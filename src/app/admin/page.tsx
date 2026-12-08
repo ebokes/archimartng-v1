@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminDashboard } from '@/lib/admin-dashboard'
+import { isLocalProfessionalAccountReviewEnabled } from '@/lib/admin-professional-accounts'
+import { isLocalAccountStatusManagementEnabled } from '@/lib/admin-marketplace-accounts'
 import { SignOutButton } from './sign-out-button'
 
 export const dynamic = 'force-dynamic'
@@ -37,8 +38,7 @@ export default async function AdminPage() {
   try {
     dashboard = await getAdminDashboard()
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin`)
   }
 
   const { admin, counts, recentEnquiries, recentApplications } = dashboard
@@ -153,6 +153,22 @@ export default async function AdminPage() {
           >
             Review applications →
           </Link>
+          {isLocalProfessionalAccountReviewEnabled() && (
+            <Link
+              href="/admin/professional-accounts"
+              className="ml-3 inline-flex rounded-lg border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              Review professional accounts →
+            </Link>
+          )}
+          {isLocalAccountStatusManagementEnabled() && (
+            <Link
+              href="/admin/marketplace-accounts"
+              className="ml-3 inline-flex rounded-lg border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              Manage marketplace accounts →
+            </Link>
+          )}
         </div>
 
         <div className="mt-12 grid gap-10 xl:grid-cols-2">

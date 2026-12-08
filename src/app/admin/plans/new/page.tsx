@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { isPlanImageUploadConfigured } from '@/lib/plan-image-storage'
 import { requireAdmin } from '@/lib/require-admin'
 import { createPlan } from '../actions'
@@ -16,8 +15,7 @@ export default async function NewPlanPage() {
   try {
     await requireAdmin()
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/plans/new`)
   }
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { isPlanImageUploadConfigured } from '@/lib/plan-image-storage'
 import { getAdminPlan } from '@/lib/plans'
 import { updatePlan } from '../../actions'
@@ -24,8 +24,7 @@ export default async function EditPlanPage({
   try {
     plan = await getAdminPlan(id)
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/plans/${id}/edit`)
   }
   if (!plan) notFound()
   return (

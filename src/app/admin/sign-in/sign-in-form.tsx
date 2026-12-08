@@ -6,8 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authClient } from '@/lib/auth-browser'
+import { safeReturnDestination } from '@/lib/protected-return-path'
 
-export function SignInForm() {
+export function SignInForm({
+  destination = '/admin',
+}: {
+  destination?: string
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -31,7 +36,7 @@ export function SignInForm() {
         return
       }
 
-      router.replace('/admin')
+      router.replace(safeReturnDestination('admin', destination))
       router.refresh()
     } catch {
       setError('Sign in is unavailable right now. Please try again.')

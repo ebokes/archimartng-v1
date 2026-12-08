@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminApplication } from '@/lib/professional-applications'
 import { prefillProfessionalFromApplication } from '@/lib/professional-application-prefill'
 import { requireAdmin } from '@/lib/require-admin'
@@ -30,8 +30,12 @@ export default async function NewProfessionalPage({
       application = await getAdminApplication(applicationId)
     }
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(
+      error,
+      applicationId
+        ? `/admin/professionals/new?applicationId=${applicationId}`
+        : '/admin/professionals/new',
+    )
   }
   if (applicationId && !application) notFound()
   if (

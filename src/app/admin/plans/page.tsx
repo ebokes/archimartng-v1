@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminPlans } from '@/lib/plans'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +14,7 @@ export default async function AdminPlansPage() {
   try {
     rows = await getAdminPlans()
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/plans`)
   }
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">

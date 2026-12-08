@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
-import { AdminAccessError } from '@/lib/admin-authorization'
+import { notFound } from 'next/navigation'
+import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminApplication } from '@/lib/professional-applications'
 import { reviewProfessionalApplication } from '../actions'
 import { ReviewForm } from '../review-form'
@@ -23,8 +23,7 @@ export default async function ApplicationReviewPage({
   try {
     application = await getAdminApplication(id)
   } catch (error) {
-    if (error instanceof AdminAccessError) redirect('/admin/sign-in')
-    throw error
+    handleAdminPageError(error, `/admin/applications/${id}`)
   }
   if (!application) notFound()
   return (

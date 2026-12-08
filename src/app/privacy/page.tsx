@@ -4,7 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Privacy notice | Archimart',
   description:
-    'How Archimart handles professional applications and client enquiries.',
+    'How Archimart handles applications, enquiries, and account information.',
 }
 
 export default function PrivacyPage() {
@@ -18,11 +18,12 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-semibold text-foreground">
             Privacy notice
           </h1>
-          <p className="mt-3">Updated 12 November 2026</p>
+          <p className="mt-3">Updated 30 November 2026</p>
           <p className="mt-4">
             Archimart is an admin-managed architecture marketplace. This notice
             explains how the site handles information sent through its
-            professional application and client enquiry forms.
+            professional application and client enquiry forms. It also explains
+            the client account flow being prepared for a later release.
           </p>
         </header>
 
@@ -47,6 +48,35 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-xl font-semibold text-foreground">
+            Client accounts when registration opens
+          </h2>
+          <p className="mt-2">
+            Public client registration is currently disabled. When it opens, we
+            will use your name and email address to create and manage your
+            account. Better Auth stores a password hash, email verification
+            status, and sign-in sessions; Archimart does not store your plain
+            password. Your marketplace account records its client role and
+            whether access is active, suspended, or closed. Administrators may
+            access account status when managing access or privacy requests.
+          </p>
+          <p className="mt-3">
+            We use Resend to deliver account verification and password recovery
+            emails. Verification and recovery links contain temporary tokens. A
+            verification email confirms control of an address; it does not grant
+            administrator access. Account emails are for access and recovery,
+            not marketing.
+          </p>
+          <p className="mt-3">
+            Archimart has approved account and security-record retention rules
+            for this later release. The related review and cleanup processes are
+            not yet operating. You can request access, correction, or closure
+            through the contact below. Closure may not immediately erase records
+            needed for a dispute, complaint, or other lawful obligation.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-semibold text-foreground">
             How we use and share it
           </h2>
           <p className="mt-2">
@@ -60,11 +90,12 @@ export default function PrivacyPage() {
             profile.
           </p>
           <p className="mt-3">
-            Enquiries are not public. If needed to respond to an enquiry,
-            Archimart may manually share the contact details and message with
-            the professional in the listing, as described beside the enquiry
-            form. The application does not send automated notifications or
-            marketing messages.
+            Enquiries are not public. For authenticated marketplace enquiries,
+            the assigned approved professional can see the enquiry message in
+            their private inbox. Archimart may manually share contact details
+            where needed to handle an enquiry. The existing anonymous enquiry
+            process remains administrator-managed. The application does not send
+            automated enquiry notifications or marketing messages.
           </p>
         </section>
 
@@ -73,11 +104,13 @@ export default function PrivacyPage() {
             Storage and access
           </h2>
           <p className="mt-2">
-            The site runs on Vercel and stores submitted application and enquiry
-            records in Neon PostgreSQL. Within the Archimart application, only
-            signed-in administrators with an active administrator record can
-            view submissions and internal notes. Public pages show only profiles
-            and plans that administrators have published.
+            The site runs on Vercel and stores submitted application, enquiry,
+            and authentication records in Neon PostgreSQL. Account emails are
+            delivered through Resend when configured. Within the Archimart
+            application, only signed-in administrators with an active
+            administrator record can view submissions and internal notes. Public
+            pages show only profiles and plans that administrators have
+            published.
           </p>
         </section>
 
@@ -102,12 +135,33 @@ export default function PrivacyPage() {
             the reason and next review date are recorded.
           </p>
           <p className="mt-3">
-            Reviews and deletions are handled manually; the site does not delete
-            records automatically. Deletion from the active database may not
-            immediately remove information from historical backups, snapshots,
-            or exports. Those copies have separate retention settings and
-            handling. Restored data must be checked against the deletion record
-            before it is used.
+            For accounts when registration opens, unverified and unused
+            identities become eligible for deletion 30 days after creation,
+            after checks for incomplete registration, outstanding requests, and
+            justified holds. We keep active and suspended marketplace accounts
+            while they remain open. We review closed accounts for deletion 12
+            months after approved closure. Rejecting a professional application
+            does not itself close an account.
+          </p>
+          <p className="mt-3">
+            We keep professional review, profile-claim, and account-status
+            events until 12 months after account closure or final resolution of
+            a dispute, whichever is later. Verification and password-recovery
+            links have their own validity periods; unused expired verification
+            records are scheduled for removal within seven days after expiry,
+            subject to justified holds. Registration recovery markers are valid
+            for seven days and cannot authorize recovery after expiry. Expired
+            rate-limit counters are scheduled for daily cleanup once their
+            expiry is more than 24 hours past. These V2 cleanup processes have
+            not yet been activated.
+          </p>
+          <p className="mt-3">
+            V1 reviews and deletions are handled manually. Approved V2 deletion
+            and cleanup procedures still need implementation. Deletion from the
+            active database may not immediately remove information from
+            historical backups, snapshots, or exports. Those copies have
+            separate retention settings and handling. Restored data must be
+            checked against the deletion record before it is used.
           </p>
         </section>
 

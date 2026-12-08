@@ -29,6 +29,41 @@
       "when": 1795004616496,
       "tag": "0003_v2_marketplace_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795273369998,
+      "tag": "0004_legal_mole_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795470960957,
+      "tag": "0005_marketplace_account_status_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796042725610,
+      "tag": "0006_slippery_vermin",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796066900961,
+      "tag": "0007_wakeful_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796069241269,
+      "tag": "0008_melted_infant_terrible",
+      "breakpoints": true
     }
   ]
 }

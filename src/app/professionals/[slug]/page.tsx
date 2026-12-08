@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { BadgeCheck } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { getPublishedProfessional } from '@/lib/professionals'
+import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 import { EnquiryForm } from '@/components/enquiry-form'
+import { ProfessionalEnquiryChoices } from './enquiry-choices'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +34,7 @@ export default async function ProfessionalDetailPage({
   const location = [profile.city, profile.state, profile.country]
     .filter(Boolean)
     .join(', ')
+  const accountEnquiriesEnabled = isLocalEnquiryWorkflowEnabled()
   return (
     <main className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
@@ -86,7 +89,15 @@ export default async function ProfessionalDetailPage({
               {profile.bio}
             </p>
           </div>
-          <EnquiryForm targetType="professional" slug={profile.slug} />
+          <ProfessionalEnquiryChoices
+            slug={profile.slug}
+            enabled={accountEnquiriesEnabled}
+          />
+          <section
+            id={accountEnquiriesEnabled ? 'anonymous-enquiry' : undefined}
+          >
+            <EnquiryForm targetType="professional" slug={profile.slug} />
+          </section>
         </div>
       </article>
     </main>

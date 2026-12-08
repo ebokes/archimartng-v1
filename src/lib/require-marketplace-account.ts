@@ -52,6 +52,8 @@ const resolver = createMarketplaceAccountResolver({
 })
 
 export const requireClientAccount = resolver.requireClient
+export const requireMarketplaceStatus = resolver.requireMarketplaceStatus
 export const requireProfessionalOnboarding =
   resolver.requireProfessionalOnboarding
+export const requireProfessionalStatus = resolver.requireProfessionalStatus
 export const requireApprovedProfessional = resolver.requireApprovedProfessional
