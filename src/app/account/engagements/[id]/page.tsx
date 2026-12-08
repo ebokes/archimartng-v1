@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { handleClientEngagementPageError } from '@/lib/client-engagement-page-error'
 import { marketplaceEngagementReaders } from '@/lib/marketplace-engagement-readers'
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
+import { EngagementConfirmationForm } from './confirmation-form'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -33,10 +34,15 @@ export default async function ClientEngagementDetailPage({
       <p className="mt-3 text-sm">
         Status: {detail.engagement.status.replaceAll('_', ' ')}
       </p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Ordinary completion requires your confirmation. That action is not
-        available yet.
-      </p>
+      {detail.engagement.status === 'completion_proposed' ? (
+        <EngagementConfirmationForm engagementId={detail.engagement.id} />
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {detail.engagement.status === 'completed'
+            ? 'You confirmed completion.'
+            : 'The Professional will propose completion when the work is ready for your review.'}
+        </p>
+      )}
       <h2 className="mt-8 text-xl font-semibold">History</h2>
       <ol className="mt-4 space-y-3">
         {detail.events.map((event, index) => (

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { MarketplaceAccountAccessError } from '../src/lib/marketplace-account-authorization'
 import { MarketplaceAccountServiceError } from '../src/lib/marketplace-account-resolver'
+import {
+  createMarketplaceClientCompletion,
+  MarketplaceClientCompletionError,
+} from '../src/lib/marketplace-client-completion'
 import { MarketplaceFlowAccessError } from '../src/lib/marketplace-enquiry-engagement-authorization'
 import { createMarketplaceEngagementReaders } from '../src/lib/marketplace-engagement-reader-boundary'
 import {
@@ -577,4 +581,208 @@ test('gate, validation and failed transaction do not commit a partial status or 
     }),
     MarketplaceEngagementWorkflowError,
   )
+})
+
+type CompletionDeps = Parameters<typeof createMarketplaceClientCompletion>[0]
+function confirmationContext(
+  overrides: Partial<
+    Parameters<Parameters<CompletionDeps['withLockedEngagement']>[2]>[0]
+  > = {},
+) {
+  const base = workflowContext()
+  return {
+    client: base.client,
+    professional: base.professional,
+    enquiry: base.enquiry,
+    engagement: { ...engagement, status: 'completion_proposed' as const },
+    save: async () => {},
+    ...overrides,
+  }
+}
+
+test('only linked eligible Client confirms a proposed engagement once', async () => {
+  let status: 'completion_proposed' | 'completed' = 'completion_proposed'
+  let events = 0
+  const confirm = createMarketplaceClientCompletion({
+    enabled: () => true,
+    requireClient: async () => client,
+    withLockedEngagement: async (account, requested, run) => {
+      assert.equal(account.id, client.id)
+      assert.equal(requested, id)
+      await run(
+        confirmationContext({
+          engagement: { ...engagement, status },
+          save: async () => {
+            status = 'completed'
+            events++
+          },
+        }),
+      )
+    },
+  })
+  await confirm(id)
+  assert.equal(status, 'completed')
+  assert.equal(events, 1)
+  await assert.rejects(confirm(id), MarketplaceFlowAccessError)
+  assert.equal(events, 1)
+})
+
+test('Client confirmation denies wrong actor, stale links and ineligible account states', async () => {
+  const changes = [
+    { client: { ...confirmationContext().client, account: professional } },
+    {
+      client: {
+        ...confirmationContext().client,
+        identity: { id: client.authSubject, emailVerified: false },
+      },
+    },
+    {
+      client: {
+        ...confirmationContext().client,
+        account: { ...client, status: 'suspended' as const },
+      },
+    },
+    {
+      client: {
+        ...confirmationContext().client,
+        account: { ...client, status: 'closed' as const },
+      },
+    },
+    {
+      client: { ...confirmationContext().client, hasAdministratorRecord: true },
+    },
+    {
+      client: {
+        ...confirmationContext().client,
+        account: { ...client, id: 'unrelated' },
+      },
+    },
+    {
+      professional: {
+        ...confirmationContext().professional,
+        account: { ...professional, approvalStatus: 'pending' as const },
+      },
+    },
+    {
+      professional: {
+        ...confirmationContext().professional,
+        account: { ...professional, status: 'suspended' as const },
+      },
+    },
+    {
+      enquiry: {
+        ...confirmationContext().enquiry!,
+        assignedProfessionalAccountId: 'other',
+      },
+    },
+    {
+      enquiry: {
+        ...confirmationContext().enquiry!,
+        status: 'declined' as const,
+      },
+    },
+    { engagement: { ...engagement, status: 'disputed' as const } },
+    {
+      engagement: { ...engagement, status: 'administratively_closed' as const },
+    },
+  ]
+  for (const change of changes) {
+    let saved = false
+    const confirm = createMarketplaceClientCompletion({
+      enabled: () => true,
+      requireClient: async () => client,
+      withLockedEngagement: async (_account, _id, run) =>
+        run(
+          confirmationContext({
+            ...change,
+            save: async () => {
+              saved = true
+            },
+          }),
+        ),
+    })
+    await assert.rejects(confirm(id))
+    assert.equal(saved, false)
+  }
+})
+
+test('Client confirmation gate, invalid input, serialized conflict and rollback fail safely', async () => {
+  let entered = false
+  const disabled = createMarketplaceClientCompletion({
+    enabled: () => false,
+    requireClient: async () => {
+      entered = true
+      return client
+    },
+    withLockedEngagement: async () => {
+      entered = true
+    },
+  })
+  await assert.rejects(disabled(id), MarketplaceClientCompletionError)
+  assert.equal(entered, false)
+  const invalid = createMarketplaceClientCompletion({
+    enabled: () => true,
+    requireClient: async () => {
+      entered = true
+      return client
+    },
+    withLockedEngagement: async () => {
+      entered = true
+    },
+  })
+  await assert.rejects(invalid('not-an-id'), MarketplaceClientCompletionError)
+  assert.equal(entered, false)
+
+  let status: 'completion_proposed' | 'completed' = 'completion_proposed'
+  let eventCount = 0
+  let tail = Promise.resolve()
+  const concurrent = createMarketplaceClientCompletion({
+    enabled: () => true,
+    requireClient: async () => client,
+    withLockedEngagement: async (_account, _id, run) => {
+      const previous = tail
+      let release!: () => void
+      tail = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      await previous
+      try {
+        await run(
+          confirmationContext({
+            engagement: { ...engagement, status },
+            save: async () => {
+              status = 'completed'
+              eventCount++
+            },
+          }),
+        )
+      } finally {
+        release()
+      }
+    },
+  })
+  const outcomes = await Promise.allSettled([concurrent(id), concurrent(id)])
+  assert.deepEqual(
+    outcomes.map((result) => result.status),
+    ['fulfilled', 'rejected'],
+  )
+  assert.equal(eventCount, 1)
+
+  let committed = false
+  const failed = createMarketplaceClientCompletion({
+    enabled: () => true,
+    requireClient: async () => client,
+    withLockedEngagement: async (_account, _id, run) => {
+      await run(
+        confirmationContext({
+          save: async () => {
+            throw new Error('event insert failed')
+          },
+        }),
+      )
+      committed = true
+    },
+  })
+  await assert.rejects(failed(id))
+  assert.equal(committed, false)
 })

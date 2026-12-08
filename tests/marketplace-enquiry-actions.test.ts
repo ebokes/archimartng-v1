@@ -130,3 +130,59 @@ test('engagement activity action rejects disabled and unexpected direct requests
     }
   }
 })
+
+test('Client completion action denies disabled and unexpected direct requests', async () => {
+  const { confirmEngagementCompletionAction } =
+    await import('../src/app/account/engagements/[id]/actions')
+  const form = new FormData()
+  form.set('engagementId', '11111111-1111-4111-8111-111111111111')
+  const disabled = await confirmEngagementCompletionAction(
+    { message: '', completed: false },
+    form,
+  )
+  assert.equal(disabled.completed, false)
+  assert.equal(disabled.message, 'This page is unavailable.')
+  const keys = [
+    'NODE_ENV',
+    'VERCEL_ENV',
+    'ACCOUNT_RATE_LIMIT_ENABLED',
+    'MARKETPLACE_CLIENT_SESSION_ENABLED',
+    'MARKETPLACE_PROFESSIONAL_SESSION_ENABLED',
+    'MARKETPLACE_PHASE2_ENQUIRIES_ENABLED',
+  ] as const
+  const previous = Object.fromEntries(
+    keys.map((key) => [key, process.env[key]]),
+  )
+  try {
+    Reflect.set(process.env, 'NODE_ENV', 'development')
+    delete process.env.VERCEL_ENV
+    process.env.ACCOUNT_RATE_LIMIT_ENABLED = 'true'
+    process.env.MARKETPLACE_CLIENT_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PROFESSIONAL_SESSION_ENABLED = 'true'
+    process.env.MARKETPLACE_PHASE2_ENQUIRIES_ENABLED = 'true'
+    form.set('role', 'client')
+    const forbidden = await confirmEngagementCompletionAction(
+      { message: '', completed: false },
+      form,
+    )
+    assert.deepEqual(forbidden, {
+      message: 'Invalid confirmation.',
+      completed: false,
+    })
+    form.delete('role')
+    form.append('engagementId', '22222222-2222-4222-8222-222222222222')
+    const duplicate = await confirmEngagementCompletionAction(
+      { message: '', completed: false },
+      form,
+    )
+    assert.deepEqual(duplicate, {
+      message: 'Invalid confirmation.',
+      completed: false,
+    })
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key]
+      else Reflect.set(process.env, key, previous[key])
+    }
+  }
+})
