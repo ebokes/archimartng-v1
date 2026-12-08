@@ -4,6 +4,7 @@ import { desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { enquiries, enquiryNotes, plans, professionals } from '@/db/schema'
 import { requireAdmin } from '@/lib/require-admin'
+import { v2EnquiryLink } from './admin-enquiry-source'
 
 export async function getAdminEnquiries() {
   await requireAdmin()
@@ -15,6 +16,7 @@ export async function getAdminEnquiries() {
       createdAt: enquiries.createdAt,
       planTitle: plans.title,
       professionalName: professionals.displayName,
+      v2EnquiryId: v2EnquiryLink(),
     })
     .from(enquiries)
     .leftJoin(plans, eq(enquiries.planId, plans.id))
@@ -39,6 +41,7 @@ export async function getAdminEnquiry(id: string) {
       planSlug: plans.slug,
       professionalName: professionals.displayName,
       professionalSlug: professionals.slug,
+      v2EnquiryId: v2EnquiryLink(),
     })
     .from(enquiries)
     .leftJoin(plans, eq(enquiries.planId, plans.id))

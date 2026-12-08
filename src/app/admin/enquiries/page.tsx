@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminEnquiries } from '@/lib/enquiries'
+import { isLocalMarketplaceOversightEnabled } from '@/lib/admin-marketplace-oversight'
+import { adminEnquirySourceLabel } from '@/lib/admin-marketplace-oversight-boundary'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -32,8 +34,17 @@ export default async function AdminEnquiriesPage() {
         </Link>
         <h1 className="mt-8 text-3xl font-semibold">Client enquiries</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Review messages, track status, and record manual follow-up.
+          Review V1-compatible enquiry records and manual follow-up.
+          Account-linked V2 enquiries are labelled below.
         </p>
+        {isLocalMarketplaceOversightEnabled() && (
+          <Link
+            href="/admin/marketplace-oversight/enquiries"
+            className="mt-4 inline-block text-sm underline"
+          >
+            View authenticated V2 status and history →
+          </Link>
+        )}
         {items.length === 0 ? (
           <p className="mt-8 rounded-xl border border-dashed border-border p-8 text-sm text-muted-foreground">
             No enquiries yet.
@@ -52,6 +63,9 @@ export default async function AdminEnquiriesPage() {
                       item.professionalName ??
                       'Listing enquiry'}{' '}
                     · {dateFormatter.format(item.createdAt)}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                    {adminEnquirySourceLabel(item.v2EnquiryId)}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">

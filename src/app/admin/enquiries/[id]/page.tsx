@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminEnquiry } from '@/lib/enquiries'
+import { isLocalMarketplaceOversightEnabled } from '@/lib/admin-marketplace-oversight'
+import { adminEnquirySourceLabel } from '@/lib/admin-marketplace-oversight-boundary'
 import { addEnquiryNote, updateEnquiryStatus } from '../actions'
 import { EnquiryReviewForms } from '../review-forms'
 
@@ -51,6 +53,18 @@ export default async function AdminEnquiryPage({
           Received {dateFormatter.format(enquiry.createdAt)} ·{' '}
           {enquiry.status.replace('_', ' ')}
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {adminEnquirySourceLabel(enquiry.v2EnquiryId)}. The V1 administrator
+          status above is separate from any V2 lifecycle status.
+        </p>
+        {enquiry.v2EnquiryId && isLocalMarketplaceOversightEnabled() && (
+          <Link
+            href={`/admin/marketplace-oversight/enquiries/${enquiry.v2EnquiryId}`}
+            className="mt-2 inline-block text-sm underline"
+          >
+            View V2 status and history →
+          </Link>
+        )}
         <div className="mt-8 space-y-4 rounded-xl border border-border bg-card p-5 text-sm sm:p-8">
           <p>
             <strong>Listing:</strong>{' '}
