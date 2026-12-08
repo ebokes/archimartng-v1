@@ -6,6 +6,10 @@ import {
   isLocalMarketplaceOversightEnabled,
 } from '@/lib/admin-marketplace-oversight'
 import { handleAdminPageError } from '@/lib/admin-page-error'
+import { isLocalMarketplaceInterventionEnabled } from '@/lib/marketplace-intervention-gate'
+import { marketplaceInterventionReaders } from '@/lib/marketplace-intervention-readers'
+import { MarketplaceInterventionForm } from '@/components/marketplace-intervention-form'
+import { administratorInterventionAction } from '@/app/marketplace-intervention-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -28,6 +32,12 @@ export default async function AdminMarketplaceEnquiryDetailPage({
   }
   if (!detail) notFound()
   const { enquiry, events } = detail
+  const replacements =
+    isLocalMarketplaceInterventionEnabled() && enquiry.status === 'declined'
+      ? await marketplaceInterventionReaders.listEligibleReplacements(
+          enquiry.assignedProfessionalAccountId ?? '',
+        )
+      : []
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">
       <div className="mx-auto max-w-4xl">
@@ -58,6 +68,22 @@ export default async function AdminMarketplaceEnquiryDetailPage({
             Open V1-compatible enquiry record
           </Link>
         </div>
+        {isLocalMarketplaceInterventionEnabled() &&
+          enquiry.status === 'declined' &&
+          replacements.length > 0 && (
+            <section aria-label="Reassign declined enquiry">
+              <h2 className="mt-8 text-xl font-semibold">
+                Manual reassignment
+              </h2>
+              <MarketplaceInterventionForm
+                id={id}
+                operation="reassign"
+                label="Reassign enquiry"
+                action={administratorInterventionAction}
+                replacements={replacements}
+              />
+            </section>
+          )}
         <h2 className="mt-8 text-xl font-semibold">
           Assignment and response history
         </h2>

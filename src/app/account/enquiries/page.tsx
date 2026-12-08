@@ -6,6 +6,9 @@ import { MarketplaceFlowAccessError } from '@/lib/marketplace-enquiry-engagement
 import { marketplaceFlowReaders } from '@/lib/marketplace-flow-readers'
 import { isLocalEnquiryWorkflowEnabled } from '@/lib/phase2-enquiry-gate'
 import { protectedSignInHref } from '@/lib/protected-return-path'
+import { isLocalMarketplaceInterventionEnabled } from '@/lib/marketplace-intervention-gate'
+import { MarketplaceInterventionForm } from '@/components/marketplace-intervention-form'
+import { clientInterventionAction } from '@/app/marketplace-intervention-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -59,6 +62,16 @@ export default async function OwnEnquiriesPage() {
             >
               <span>{row.createdAt.toLocaleDateString()}</span> ·{' '}
               <span>{row.status.replaceAll('_', ' ')}</span>
+              {isLocalMarketplaceInterventionEnabled() &&
+                (row.status === 'new' ||
+                  row.status === 'pending_professional_response') && (
+                  <MarketplaceInterventionForm
+                    id={row.id}
+                    operation="cancel_enquiry"
+                    label="Cancel enquiry"
+                    action={clientInterventionAction}
+                  />
+                )}
             </li>
           ))}
         </ul>

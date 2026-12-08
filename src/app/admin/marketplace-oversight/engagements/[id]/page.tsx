@@ -6,6 +6,10 @@ import {
   isLocalMarketplaceOversightEnabled,
 } from '@/lib/admin-marketplace-oversight'
 import { handleAdminPageError } from '@/lib/admin-page-error'
+import { isLocalMarketplaceInterventionEnabled } from '@/lib/marketplace-intervention-gate'
+import { marketplaceInterventionReaders } from '@/lib/marketplace-intervention-readers'
+import { MarketplaceInterventionForm } from '@/components/marketplace-intervention-form'
+import { administratorInterventionAction } from '@/app/marketplace-intervention-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -33,6 +37,15 @@ export default async function AdminEngagementDetailPage({
   }
   if (!detail) notFound()
   const { engagement, events } = detail
+  const interventionsEnabled = isLocalMarketplaceInterventionEnabled()
+  const pendingCancellation = interventionsEnabled
+    ? await marketplaceInterventionReaders.getAdministratorCancellationRequest(
+        id,
+      )
+    : null
+  const cancellationHistory = interventionsEnabled
+    ? await marketplaceInterventionReaders.listRecentAdministratorDecisions(id)
+    : []
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">
       <div className="mx-auto max-w-4xl">
@@ -71,6 +84,96 @@ export default async function AdminEngagementDetailPage({
             The anchor has no direct messages or chat interface.
           </p>
         </div>
+        {interventionsEnabled && (
+          <section aria-label="Restricted engagement intervention">
+            <h2 className="mt-8 text-xl font-semibold">
+              Administrator intervention
+            </h2>
+            {pendingCancellation && (
+              <div className="mt-4 rounded-lg border border-border p-5 text-sm">
+                <p>
+                  Pending {pendingCancellation.requesterKind} cancellation
+                  request ·{' '}
+                  {pendingCancellation.requestedAt.toLocaleString('en-NG')}
+                </p>
+                <p className="mt-2 whitespace-pre-wrap">
+                  Reason: {pendingCancellation.reason}
+                </p>
+                <MarketplaceInterventionForm
+                  id={id}
+                  requestId={pendingCancellation.id}
+                  operation="decide_cancellation"
+                  label="Record cancellation decision"
+                  action={administratorInterventionAction}
+                  outcomes={[
+                    {
+                      value: 'approve_close',
+                      label: 'Approve and administratively close',
+                    },
+                    {
+                      value: 'decline_keep_open',
+                      label: 'Decline and keep current status',
+                    },
+                  ]}
+                />
+              </div>
+            )}
+            {engagement.status === 'disputed' && !pendingCancellation && (
+              <MarketplaceInterventionForm
+                id={id}
+                operation="resolve_dispute"
+                label="Resolve dispute"
+                action={administratorInterventionAction}
+                outcomes={[
+                  { value: 'resume', label: 'Resume prior status' },
+                  { value: 'close', label: 'Administratively close' },
+                ]}
+              />
+            )}
+            {!pendingCancellation &&
+              [
+                'accepted',
+                'in_progress',
+                'completion_proposed',
+                'disputed',
+              ].includes(engagement.status) && (
+                <MarketplaceInterventionForm
+                  id={id}
+                  operation="close_engagement"
+                  label="Administratively close engagement"
+                  action={administratorInterventionAction}
+                />
+              )}
+            {cancellationHistory.length > 0 && (
+              <div className="mt-6">
+                <h3 className="font-semibold">
+                  Restricted cancellation requests
+                </h3>
+                <ol className="mt-3 space-y-3">
+                  {cancellationHistory.map((request, index) => (
+                    <li
+                      key={`${request.requestedAt.toISOString()}-${index}`}
+                      className="rounded-lg border border-border p-4 text-sm"
+                    >
+                      <p>
+                        {request.status} ·{' '}
+                        {request.requestedAt.toLocaleString('en-NG')}
+                      </p>
+                      <p className="mt-2 whitespace-pre-wrap">
+                        Request: {request.reason}
+                      </p>
+                      {request.decisionReason && (
+                        <p className="mt-2 whitespace-pre-wrap">
+                          Decision: {request.decisionReason}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )}
         <h2 className="mt-8 text-xl font-semibold">
           Restricted activity history
         </h2>
