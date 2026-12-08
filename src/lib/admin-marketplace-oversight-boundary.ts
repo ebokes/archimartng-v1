@@ -15,6 +15,30 @@ export function isLocalMarketplaceOversightEnabled(
   return isLocalEnquiryWorkflowEnabled(env)
 }
 
+export const adminMarketplaceOversightNavigation = [
+  {
+    href: '/admin/marketplace-oversight/enquiries',
+    title: 'Authenticated V2 enquiries',
+    description:
+      'Review account-linked status, assignment and response history.',
+  },
+  {
+    href: '/admin/marketplace-oversight/engagements',
+    title: 'V2 engagements',
+    description:
+      'Inspect participant links, activity and conversation anchors.',
+  },
+] as const
+
+export async function authorizeAdminMarketplaceOversightIndex(deps: {
+  enabled: () => boolean
+  requireAdministrator: () => Promise<unknown>
+}) {
+  if (!deps.enabled()) return false
+  await deps.requireAdministrator()
+  return true
+}
+
 export type AdminEnquiry = {
   id: string
   clientAccountId: string

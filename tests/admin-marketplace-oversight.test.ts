@@ -5,10 +5,13 @@ import { AdminAccessError } from '../src/lib/admin-authorization'
 import { v2EnquiryLink } from '../src/lib/admin-enquiry-source'
 import {
   adminEnquirySourceLabel,
+  adminMarketplaceOversightNavigation,
+  authorizeAdminMarketplaceOversightIndex,
   createAdminMarketplaceOversight,
   isLocalMarketplaceOversightEnabled,
 } from '../src/lib/admin-marketplace-oversight-boundary'
 import { MarketplaceAccountServiceError } from '../src/lib/marketplace-account-resolver'
+import { protectedSignInHref } from '../src/lib/protected-return-path'
 
 type Dependencies = Parameters<typeof createAdminMarketplaceOversight>[0]
 const id = '11111111-1111-4111-8111-111111111111'
@@ -175,6 +178,58 @@ test('disabled local gate denies reads even with an authorized administrator', a
       ACCOUNT_RATE_LIMIT_ENABLED: 'false',
     }),
     false,
+  )
+})
+
+test('index navigation exposes only the two existing read-only destinations', () => {
+  assert.deepEqual(
+    adminMarketplaceOversightNavigation.map(({ href }) => href),
+    [
+      '/admin/marketplace-oversight/enquiries',
+      '/admin/marketplace-oversight/engagements',
+    ],
+  )
+})
+
+test('index requires the local gate and an active administrator', async () => {
+  let checks = 0
+  const requireAdministrator = async () => {
+    checks++
+    return { id: 'active-admin' }
+  }
+  assert.equal(
+    await authorizeAdminMarketplaceOversightIndex({
+      enabled: () => false,
+      requireAdministrator,
+    }),
+    false,
+  )
+  assert.equal(checks, 0)
+  assert.equal(
+    await authorizeAdminMarketplaceOversightIndex({
+      enabled: () => true,
+      requireAdministrator,
+    }),
+    true,
+  )
+  assert.equal(checks, 1)
+  for (const status of [401, 403] as const) {
+    await assert.rejects(
+      authorizeAdminMarketplaceOversightIndex({
+        enabled: () => true,
+        requireAdministrator: async () => {
+          throw new AdminAccessError(status)
+        },
+      }),
+      (error) => error instanceof AdminAccessError && error.status === status,
+    )
+  }
+})
+
+test('anonymous index return stays on the admin sign-in path', () => {
+  assert.equal(
+    protectedSignInHref('admin', '/admin/marketplace-oversight'),
+    '/admin/sign-in?returnTo=%2Fadmin%2Fmarketplace-oversight',
   )
 })
 
