@@ -155,6 +155,8 @@ export function planDisputeResolution(input: {
     input.outcome === 'close' ? 'administratively_closed' : input.disputedFrom
   if (
     !nextStatus ||
+    (input.outcome === 'resume' &&
+      input.disputedFrom === 'administratively_closed') ||
     ![
       'accepted',
       'in_progress',

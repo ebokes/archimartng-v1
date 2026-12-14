@@ -280,6 +280,15 @@ test('reasoned participant dispute freezes ordinary state; only admin can resolv
       reason: 'Resolved',
     }),
   )
+  assert.throws(() =>
+    planDisputeResolution({
+      adminId: admin.id,
+      engagement: disputed,
+      disputedFrom: 'administratively_closed',
+      outcome: 'resume',
+      reason: 'Invalid source state',
+    }),
+  )
   assert.equal(
     planAdministrativeClosure({
       adminId: admin.id,
