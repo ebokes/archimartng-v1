@@ -7,6 +7,7 @@ import {
   admins,
   marketplaceAccounts,
   marketplaceEngagementEvents,
+  marketplaceEngagementCancellationRequests,
   marketplaceEngagements,
   marketplaceEnquiries,
   professionalAccounts,
@@ -16,6 +17,7 @@ import {
   MarketplaceEngagementWorkflowError,
 } from './marketplace-engagement-workflow'
 import { isLocalEnquiryWorkflowEnabled } from './phase2-enquiry-gate'
+import { isLocalMarketplaceInterventionEnabled } from './marketplace-intervention-gate'
 import { requireApprovedProfessional } from './require-marketplace-account'
 
 const workflow = createMarketplaceEngagementWorkflow({
@@ -57,6 +59,22 @@ const workflow = createMarketplaceEngagementWorkflow({
         SELECT id FROM marketplace_engagements WHERE id = ${engagementId} FOR UPDATE`)
       if (enquiryLock.length !== 1 || engagementLock.length !== 1)
         throw new MarketplaceEngagementWorkflowError('unavailable')
+      if (isLocalMarketplaceInterventionEnabled()) {
+        const [pending] = await tx
+          .select({ id: marketplaceEngagementCancellationRequests.id })
+          .from(marketplaceEngagementCancellationRequests)
+          .where(
+            and(
+              eq(
+                marketplaceEngagementCancellationRequests.engagementId,
+                engagementId,
+              ),
+              eq(marketplaceEngagementCancellationRequests.status, 'pending'),
+            ),
+          )
+          .limit(1)
+        if (pending) throw new MarketplaceEngagementWorkflowError('conflict')
+      }
 
       const [professional] = await tx
         .select({

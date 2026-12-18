@@ -20,6 +20,9 @@ const engagementPathId =
 const adminPath = new RegExp(
   `^/admin(?:/(?:enquiries|applications|plans|professionals|marketplace-accounts|professional-accounts)(?:/(?:new|${uuid})(?:/edit)?)?)?$`,
 )
+const adminOversightPath = new RegExp(
+  `^/admin/marketplace-oversight(?:/(?:enquiries|engagements)(?:/${engagementPathId})?)?$`,
+)
 
 export function safeReturnDestination(
   area: ProtectedArea,
@@ -89,7 +92,10 @@ export function safeReturnDestination(
     )
       return `/admin/professionals/new?applicationId=${id}`
   }
-  return query === undefined && adminPath.test(pathname) ? pathname : fallback
+  return query === undefined &&
+    (adminPath.test(pathname) || adminOversightPath.test(pathname))
+    ? pathname
+    : fallback
 }
 
 export function protectedSignInHref(

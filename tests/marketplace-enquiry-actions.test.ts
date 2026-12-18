@@ -134,13 +134,11 @@ test('engagement activity action rejects disabled and unexpected direct requests
 test('Client completion action denies disabled and unexpected direct requests', async () => {
   const { confirmEngagementCompletionAction } =
     await import('../src/app/account/engagements/[id]/actions')
+  const initial = { status: 'idle' as const, message: '', attempt: 0 }
   const form = new FormData()
   form.set('engagementId', '11111111-1111-4111-8111-111111111111')
-  const disabled = await confirmEngagementCompletionAction(
-    { message: '', completed: false },
-    form,
-  )
-  assert.equal(disabled.completed, false)
+  const disabled = await confirmEngagementCompletionAction(initial, form)
+  assert.equal(disabled.status, 'error')
   assert.equal(disabled.message, 'This page is unavailable.')
   const keys = [
     'NODE_ENV',
@@ -161,23 +159,19 @@ test('Client completion action denies disabled and unexpected direct requests', 
     process.env.MARKETPLACE_PROFESSIONAL_SESSION_ENABLED = 'true'
     process.env.MARKETPLACE_PHASE2_ENQUIRIES_ENABLED = 'true'
     form.set('role', 'client')
-    const forbidden = await confirmEngagementCompletionAction(
-      { message: '', completed: false },
-      form,
-    )
+    const forbidden = await confirmEngagementCompletionAction(initial, form)
     assert.deepEqual(forbidden, {
-      message: 'Invalid confirmation.',
-      completed: false,
+      status: 'error',
+      message: 'Invalid confirmation. Refresh and try again.',
+      attempt: 1,
     })
     form.delete('role')
     form.append('engagementId', '22222222-2222-4222-8222-222222222222')
-    const duplicate = await confirmEngagementCompletionAction(
-      { message: '', completed: false },
-      form,
-    )
+    const duplicate = await confirmEngagementCompletionAction(initial, form)
     assert.deepEqual(duplicate, {
-      message: 'Invalid confirmation.',
-      completed: false,
+      status: 'error',
+      message: 'Invalid confirmation. Refresh and try again.',
+      attempt: 1,
     })
   } finally {
     for (const key of keys) {

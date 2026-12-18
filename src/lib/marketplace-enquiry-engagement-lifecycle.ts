@@ -76,6 +76,8 @@ export function transitionMarketplaceEnquiry(input: {
       requireAdministratorReason(actor, input.reason)
     else if (actor.kind !== 'client')
       throw new MarketplaceFlowError('forbidden')
+    else if (!input.reason?.trim())
+      throw new MarketplaceFlowError('missing_reason')
   } else {
     throw new MarketplaceFlowError('invalid_transition')
   }
@@ -100,22 +102,32 @@ export function transitionMarketplaceEngagement(input: {
   ) {
     if (actor.kind !== 'professional')
       throw new MarketplaceFlowError('forbidden')
-  } else if (
-    current === 'completion_proposed' &&
-    (next === 'completed' || next === 'disputed')
-  ) {
+  } else if (current === 'completion_proposed' && next === 'completed') {
     if (actor.kind !== 'client') throw new MarketplaceFlowError('forbidden')
+  } else if (
+    (current === 'accepted' ||
+      current === 'in_progress' ||
+      current === 'completion_proposed' ||
+      current === 'completed') &&
+    next === 'disputed'
+  ) {
+    if (actor.kind !== 'client' && actor.kind !== 'professional')
+      throw new MarketplaceFlowError('forbidden')
+    if (!input.reason?.trim()) throw new MarketplaceFlowError('missing_reason')
+  } else if (
+    current === 'disputed' &&
+    (next === 'accepted' ||
+      next === 'in_progress' ||
+      next === 'completion_proposed' ||
+      next === 'completed')
+  ) {
+    requireAdministratorReason(actor, input.reason)
   } else if (
     (current === 'accepted' ||
       current === 'in_progress' ||
       current === 'completion_proposed' ||
       current === 'disputed') &&
     next === 'administratively_closed'
-  ) {
-    requireAdministratorReason(actor, input.reason)
-  } else if (
-    (current === 'accepted' || current === 'in_progress') &&
-    next === 'disputed'
   ) {
     requireAdministratorReason(actor, input.reason)
   } else {

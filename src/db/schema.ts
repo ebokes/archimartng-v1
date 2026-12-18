@@ -759,7 +759,7 @@ export const marketplaceEngagementEvents = pgTable(
     ),
     check(
       'marketplace_engagement_events_action_valid',
-      sql`${table.action} IN ('created', 'progress_updated', 'completion_proposed', 'completed', 'disputed', 'administratively_closed')`,
+      sql`${table.action} IN ('created', 'progress_updated', 'completion_proposed', 'completed', 'disputed', 'dispute_resolved', 'cancellation_requested', 'cancellation_approved', 'cancellation_declined', 'administratively_closed')`,
     ),
     check(
       'marketplace_engagement_events_actor_valid',
@@ -768,6 +768,63 @@ export const marketplaceEngagementEvents = pgTable(
     check(
       'marketplace_engagement_events_admin_reason_required',
       sql`${table.actorKind} <> 'administrator' OR (${table.reason} IS NOT NULL AND length(btrim(${table.reason})) > 0)`,
+    ),
+    check(
+      'marketplace_engagement_events_request_reason_required',
+      sql`${table.action} NOT IN ('disputed', 'cancellation_requested') OR (${table.reason} IS NOT NULL AND length(btrim(${table.reason})) > 0)`,
+    ),
+  ],
+)
+
+export const marketplaceEngagementCancellationRequests = pgTable(
+  'marketplace_engagement_cancellation_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    engagementId: uuid('engagement_id')
+      .notNull()
+      .references(() => marketplaceEngagements.id, { onDelete: 'restrict' }),
+    requesterAccountId: uuid('requester_account_id')
+      .notNull()
+      .references(() => marketplaceAccounts.id, { onDelete: 'restrict' }),
+    requesterKind: text('requester_kind').notNull(),
+    reason: text('reason').notNull(),
+    status: text('status').default('pending').notNull(),
+    requestedAt: timestamp('requested_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    decidedByAdminId: uuid('decided_by_admin_id').references(() => admins.id, {
+      onDelete: 'restrict',
+    }),
+    decisionReason: text('decision_reason'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('engagement_cancellation_requests_engagement_created_idx').on(
+      table.engagementId,
+      table.requestedAt,
+    ),
+    index('engagement_cancellation_requests_status_created_idx').on(
+      table.status,
+      table.requestedAt,
+    ),
+    uniqueIndex('engagement_cancellation_requests_one_pending_idx')
+      .on(table.engagementId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'engagement_cancellation_requests_kind_valid',
+      sql`${table.requesterKind} IN ('client', 'professional')`,
+    ),
+    check(
+      'engagement_cancellation_requests_status_valid',
+      sql`${table.status} IN ('pending', 'approved', 'declined')`,
+    ),
+    check(
+      'engagement_cancellation_requests_reason_nonblank',
+      sql`length(btrim(${table.reason})) > 0`,
+    ),
+    check(
+      'engagement_cancellation_requests_decision_valid',
+      sql`(${table.status} = 'pending' AND ${table.decidedByAdminId} IS NULL AND ${table.decisionReason} IS NULL AND ${table.decidedAt} IS NULL) OR (${table.status} <> 'pending' AND ${table.decidedByAdminId} IS NOT NULL AND ${table.decisionReason} IS NOT NULL AND length(btrim(${table.decisionReason})) > 0 AND ${table.decidedAt} IS NOT NULL)`,
     ),
   ],
 )

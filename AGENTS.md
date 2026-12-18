@@ -11,3 +11,19 @@
 - Update `docs/ARCHIMART_CONTEXT.md` after meaningful completed milestones, marking work complete only when verified.
 
 See `docs/ARCHIMART_CONTEXT.md` for product scope and current progress.
+
+## Local development server during manual browser testing
+
+These requirements apply to all current and future Archimart manual browser tests:
+
+1. Start the local development server before requesting operator browser interaction.
+2. Confirm the server is running and reachable.
+3. Give the operator the exact URL and route to visit.
+4. Use a persistent development process that remains running after Codex responds.
+5. Keep the server running while awaiting operator feedback, approval, or test results.
+6. Do not automatically stop the server between testing stages or Codex responses.
+7. Before requesting another browser test, check whether the server is still running and restart it if needed.
+8. Preserve the required temporary feature gates throughout the approved testing session.
+9. Never assume the operator completed a test without explicit confirmation.
+10. Stop the server only when the operator explicitly requests shutdown, confirms the testing session is complete, or a security or database safety issue requires shutdown.
+
