@@ -4,6 +4,7 @@ import { handleAdminPageError } from '@/lib/admin-page-error'
 import { getAdminDashboard } from '@/lib/admin-dashboard'
 import { isLocalProfessionalAccountReviewEnabled } from '@/lib/admin-professional-accounts'
 import { isLocalAccountStatusManagementEnabled } from '@/lib/admin-marketplace-accounts'
+import { isLocalMarketplaceOversightEnabled } from '@/lib/admin-marketplace-oversight'
 import { SignOutButton } from './sign-out-button'
 
 export const dynamic = 'force-dynamic'
@@ -168,6 +169,22 @@ export default async function AdminPage() {
             >
               Manage marketplace accounts →
             </Link>
+          )}
+          {isLocalMarketplaceOversightEnabled() && (
+            <>
+              <Link
+                href="/admin/marketplace-oversight/enquiries"
+                className="ml-3 inline-flex rounded-lg border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                V2 enquiries →
+              </Link>
+              <Link
+                href="/admin/marketplace-oversight/engagements"
+                className="ml-3 inline-flex rounded-lg border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                V2 engagements →
+              </Link>
+            </>
           )}
         </div>
 

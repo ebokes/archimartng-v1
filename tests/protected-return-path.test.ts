@@ -26,6 +26,17 @@ test('each protected area returns to its own permitted page after sign-in', () =
       'admin',
       '/admin/professional-accounts/418aef9b-b8b2-416b-bfeb-68a2e57a9e14',
     ],
+    ['admin', '/admin/marketplace-oversight'],
+    ['admin', '/admin/marketplace-oversight/enquiries'],
+    ['admin', '/admin/marketplace-oversight/engagements'],
+    [
+      'admin',
+      '/admin/marketplace-oversight/enquiries/11111111-1111-4111-8111-111111111111',
+    ],
+    [
+      'admin',
+      '/admin/marketplace-oversight/engagements/11111111-1111-4111-8111-111111111111',
+    ],
   ] as const
   for (const [area, requested] of cases) {
     const signIn = protectedSignInHref(area, requested)
@@ -66,6 +77,13 @@ test('external, malformed, cross-role and sign-in loops fall back safely', () =>
 test('unknown resource paths cannot become return destinations', () => {
   assert.equal(
     safeReturnDestination('admin', '/admin/professionals/not-a-uuid/edit'),
+    '/admin',
+  )
+  assert.equal(
+    safeReturnDestination(
+      'admin',
+      '/admin/marketplace-oversight/enquiries/not-an-id',
+    ),
     '/admin',
   )
   assert.equal(

@@ -7,6 +7,7 @@ import {
   admins,
   marketplaceAccounts,
   marketplaceEngagementEvents,
+  marketplaceEngagementCancellationRequests,
   marketplaceEngagements,
   marketplaceEnquiries,
   professionalAccounts,
@@ -16,6 +17,7 @@ import {
   MarketplaceClientCompletionError,
 } from './marketplace-client-completion'
 import { isLocalEnquiryWorkflowEnabled } from './phase2-enquiry-gate'
+import { isLocalMarketplaceInterventionEnabled } from './marketplace-intervention-gate'
 import { requireClientAccount } from './require-marketplace-account'
 
 export const confirmClientEngagementCompletion =
@@ -60,6 +62,22 @@ export const confirmClientEngagementCompletion =
           engagementLock.length !== 1
         )
           throw new MarketplaceClientCompletionError('unavailable')
+        if (isLocalMarketplaceInterventionEnabled()) {
+          const [pending] = await tx
+            .select({ id: marketplaceEngagementCancellationRequests.id })
+            .from(marketplaceEngagementCancellationRequests)
+            .where(
+              and(
+                eq(
+                  marketplaceEngagementCancellationRequests.engagementId,
+                  engagementId,
+                ),
+                eq(marketplaceEngagementCancellationRequests.status, 'pending'),
+              ),
+            )
+            .limit(1)
+          if (pending) throw new MarketplaceClientCompletionError('conflict')
+        }
 
         const [professional] = await tx
           .select({

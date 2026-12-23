@@ -169,6 +169,7 @@ test('assignment, cancellation and acceptance require the intended actor and rea
       current: 'new',
       next: 'cancelled',
       actor: client,
+      reason,
     }).status,
     'cancelled',
   )
@@ -177,6 +178,7 @@ test('assignment, cancellation and acceptance require the intended actor and rea
       current: 'pending_professional_response',
       next: 'cancelled',
       actor: client,
+      reason,
     }).status,
     'cancelled',
   )
@@ -232,15 +234,20 @@ test('engagement transition matrix denies unlisted and duplicate transitions', (
   ]
   const allowed = new Map<string, MarketplaceFlowActor>([
     ['accepted:in_progress', professional],
-    ['accepted:disputed', admin],
+    ['accepted:disputed', client],
     ['accepted:administratively_closed', admin],
     ['in_progress:completion_proposed', professional],
-    ['in_progress:disputed', admin],
+    ['in_progress:disputed', client],
     ['in_progress:administratively_closed', admin],
     ['completion_proposed:completed', client],
     ['completion_proposed:disputed', client],
     ['completion_proposed:administratively_closed', admin],
+    ['completed:disputed', client],
     ['disputed:administratively_closed', admin],
+    ['disputed:accepted', admin],
+    ['disputed:in_progress', admin],
+    ['disputed:completion_proposed', admin],
+    ['disputed:completed', admin],
   ])
   for (const current of states)
     for (const next of states) {
@@ -280,7 +287,7 @@ test('completion is client-confirmed and intervention is reasoned administrator 
         actor: admin,
         reason: ' ',
       }),
-    'missing_reason',
+    'forbidden',
   )
   flowRejects(
     () =>
@@ -292,15 +299,14 @@ test('completion is client-confirmed and intervention is reasoned administrator 
       }),
     'forbidden',
   )
-  flowRejects(
-    () =>
-      transitionMarketplaceEngagement({
-        current: 'disputed',
-        next: 'completed',
-        actor: admin,
-        reason,
-      }),
-    'invalid_transition',
+  assert.equal(
+    transitionMarketplaceEngagement({
+      current: 'disputed',
+      next: 'completed',
+      actor: admin,
+      reason,
+    }),
+    'completed',
   )
 })
 
